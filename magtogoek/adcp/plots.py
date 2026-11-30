@@ -169,7 +169,7 @@ def plot_velocity_polar_hist(dataset: xr.Dataset, nrows: int = 3, ncols: int = 3
     r_max = round_up(r_max, 0.2)
     r_ticks = np.round(np.linspace(0, r_max, 6), 2)[1:]
 
-    bin_depths = np.linspace(dataset.depth.min(), dataset.depth.max(), naxes + 1)
+    bin_depths = np.linspace(float(dataset.depth.min()), float(dataset.depth.max()), naxes + 1)
 
     fig, axes = plt.subplots(figsize=(12, 8), nrows=nrows, ncols=ncols,
                              subplot_kw={"projection": "polar"}, constrained_layout=True,
