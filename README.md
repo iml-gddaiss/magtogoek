@@ -35,23 +35,23 @@ Now the terminal command line should look like:
 ```
 From here, any installation must be done within the `mtgk` environment.
 Use the command `conda active [env-name]` to change between anaconda environment.
-### Installing `mercurial` and `git`.
-Both `mercurial` and `git` must be installed to install `Magtogoek`. 
+### Installing `git`.
+`git` must be installed to install `Magtogoek`.
 
 ### Install via `pip`
 First make sure you are in the desired python environment.
 ```shell
-pip install git+https://github.com/JeromeJGuay/magtogoek
+pip install git+https://github.com/iml-gddaiss/magtogoek
 ```
 To update the package, run
 ```shell
-pip install -U git+https://github.com/JeromeJGuay/magtogoek
+pip install -U git+https://github.com/iml-gddaiss/magtogoek
 ```
 ### Install via `git clone`
 First make sure you are in the desired python environment.
-Clone the repository from the [github repository](https://github.com/JeromeJGuay/magtogoek) and install it with `pip install`. 
+Clone the repository from the [github repository](https://github.com/iml-gddaiss/magtogoek) and install it with `pip install`. 
 ```shell
-    $ git clone https://github.com/JeromeJGuay/magtogoek
+    $ git clone https://github.com/iml-gddaiss/magtogoek
     $ pip install -e magtogoek
 ```
 The `-e` option will not copy the project to the pip package directory. 
@@ -60,13 +60,9 @@ Running the `git pull` command within the project folder will update the
 package from the GitHub main branch to the latest version.
 
 ### Requirements
-Magtogoek uses the external python package pycurrents made by UH Currents Group at the University of Hawaii to process Teledyne ADCP data. 
-Pycurrents is only available on unix systems.
-Pycurrents can be cloned from their [mercurial repository](https://currents.soest.hawaii.edu/hgstage/pycurrents) and installed with `pip install`.
-```shell
-    $ hg clone https://currents.soest.hawaii.edu/hgstage/pycurrents
-    $ pip install pycurrents
-```
+Teledyne RDI PD0 files (`.000`, `.PD0`, VMDAS `.ENR`/`.ENS`/`.ENX`/`.STA`/`.LTA`) are read by
+Magtogoek's own `magtogoek.adcp.rdi_reader` (numpy only). Earlier versions required the
+pycurrents package from the UH Currents Group; it is no longer needed.
 
 
 ### Configuration file guide
