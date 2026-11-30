@@ -10,7 +10,7 @@ import json
 import sys
 
 from typing import *
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from magtogoek import SENSOR_TYPES, PLATFORM_TYPES, DEFAULT_PLATFORM_TYPE
 from magtogoek.exceptions import MagtogoekExit
@@ -143,8 +143,8 @@ class InstrumentMetadata:
 @dataclass
 class PlatformMetadata:
     """Object used to store platform metadata"""
-    platform: Platform = Platform()
-    buoy_specs: BuoySpecifications = BuoySpecifications()
+    platform: Platform = field(default_factory=Platform)
+    buoy_specs: BuoySpecifications = field(default_factory=BuoySpecifications)
     instruments: Dict[str, InstrumentMetadata] = None
 
     def __post_init__(self):

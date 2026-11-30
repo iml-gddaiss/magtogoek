@@ -26,7 +26,7 @@ from magtogoek.tools import round_up, filter_flagged_data, polar_histo_from_cart
 FONT = {"family": "serif", "color": "darkred", "weight": "normal", "size": 12}
 BINARY_CMAP = plt.get_cmap("viridis_r", 2)
 VEL_CMAP = cmo.cm.balance
-plt.style.use("seaborn-dark-palette")
+plt.style.use("seaborn-v0_8-dark-palette")
 
 GEO_VAR = ["heading", "roll", "pitch", "lon", "lat"]
 ANC_VAR = ["xducer_depth", "temperature", "pres"]
