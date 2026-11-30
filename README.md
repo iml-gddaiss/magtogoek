@@ -35,23 +35,23 @@ Now the terminal command line should look like:
 ```
 From here, any installation must be done within the `mtgk` environment.
 Use the command `conda active [env-name]` to change between anaconda environment.
-### Installing `mercurial` and `git`.
-Both `mercurial` and `git` must be installed to install `Magtogoek`. 
+### Installing `git`.
+`git` must be installed to install `Magtogoek`.
 
 ### Install via `pip`
 First make sure you are in the desired python environment.
 ```shell
-pip install git+https://github.com/JeromeJGuay/magtogoek
+pip install git+https://github.com/iml-gddaiss/magtogoek
 ```
 To update the package, run
 ```shell
-pip install -U git+https://github.com/JeromeJGuay/magtogoek
+pip install -U git+https://github.com/iml-gddaiss/magtogoek
 ```
 ### Install via `git clone`
 First make sure you are in the desired python environment.
-Clone the repository from the [github repository](https://github.com/JeromeJGuay/magtogoek) and install it with `pip install`. 
+Clone the repository from the [github repository](https://github.com/iml-gddaiss/magtogoek) and install it with `pip install`. 
 ```shell
-    $ git clone https://github.com/JeromeJGuay/magtogoek
+    $ git clone https://github.com/iml-gddaiss/magtogoek
     $ pip install -e magtogoek
 ```
 The `-e` option will not copy the project to the pip package directory. 
