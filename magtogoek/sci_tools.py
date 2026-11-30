@@ -12,7 +12,7 @@ import typing as tp
 import pandas as pd
 import pygeodesy.errors
 import xarray as xr
-from nptyping import NDArray
+from numpy.typing import NDArray
 from pygeodesy.ellipsoidalVincenty import LatLon
 
 

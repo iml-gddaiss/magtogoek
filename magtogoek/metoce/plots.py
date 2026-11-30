@@ -14,7 +14,7 @@ from magtogoek.metoce import FIGURES_VARIABLES
 FONT = {"family": "serif", "color": "darkred", "weight": "normal", "size": 12}
 BINARY_CMAP = plt.get_cmap("viridis_r", 2)
 
-plt.style.use("seaborn-dark-palette")
+plt.style.use("seaborn-v0_8-dark-palette")
 
 def _map_gen_to_bodc(varnames: Union[List[str], Tuple[str, ...]], varname_map: Dict) -> List[str]:
     return [varname_map[varname] for varname in varnames if (varname in varname_map)]

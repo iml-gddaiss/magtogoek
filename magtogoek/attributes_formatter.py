@@ -281,11 +281,10 @@ def _time_global_attrs(dataset: xr.Dataset):
     dataset.attrs["time_coverage_end"] = str(
         dataset.time.data[-1].astype("datetime64[s]")
     )
-    number_day = np.round(
-        (dataset.time[-1].data - dataset.time.data[0]).astype(float)
-        / (1e9 * 60 * 60 * 24),
+    number_day = float(np.round(
+        (dataset.time.data[-1] - dataset.time.data[0]) / np.timedelta64(1, "D"),
         3,
-    )
+    ))
 
     dataset.attrs["time_coverage_duration"] = number_day
     dataset.attrs["time_coverage_duration_units"] = "days"

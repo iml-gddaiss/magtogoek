@@ -388,7 +388,7 @@ class Odf:
                     f,
                     names=parameters_code,
                     decimal=".",
-                    delim_whitespace=True,
+                    sep=r"\s+",
                     quotechar="'",
                 )
             else:

@@ -10,7 +10,7 @@ def call_command(command, args):
 
 
 def test_mtgk_info():
-    result = call_command(_magtogoek, args=['--info'])
+    result = call_command(_magtogoek, args=['--version'])
     assert result.exit_code == 0
 
 

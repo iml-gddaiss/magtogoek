@@ -6,7 +6,7 @@ from datetime import datetime
 
 import numpy as np
 import xarray as xr
-from nptyping import NDArray
+from numpy.typing import NDArray
 from pandas import Timestamp, to_datetime
 
 
