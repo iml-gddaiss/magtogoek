@@ -7,14 +7,14 @@ based in part  on: https://github.com/jeanlucshaw/adcp2nc/
 
 This script contains functions to read adcp files and load them in xarray.Dataset.
 
-RDI data are read using CODAS Multiread reader from the pycurrents package. The Multiread
-reader supports .000, .ENX, .ENS, .LTA and .STA binary files.
+RDI data are read using the Magtogoek rdi_reader (Teledyne RDI PD0 format), which supports
+.000, .PD0, .ENR, .ENS, .ENX, .LTA and .STA binary files.
 - sonar: 'wh', 'sv', 'os'.
-- Sentinel V encoding is not fully supported by pycurrents.
+- Sentinel V: the 0x7000-0x7004 data types are not decoded.
 
 RTI data re read using Magtogoek rti_reader built from rti_python tools by RoweTech.
 - sonar: 'sw'
-- Rowetech files can also be exporter directly to Teledyne `PD0` formats and read by pycurrents
+- Rowetech files can also be exporter directly to Teledyne `PD0` formats and read by rdi_reader
 using 'sw_pd0' for sonar.
 
 Notes
@@ -28,11 +28,10 @@ file will be processed but a warning will be raised. The cause was not investiga
 
 See Also
 --------
-   * pycurrents.adcp.rdiraw.Multiread
+   * magtogoek.adcp.rdi_reader
    * rti_python
 
 """
-import logging
 import sys
 import typing as tp
 from pathlib import Path
@@ -46,15 +45,10 @@ import gsw
 import magtogoek.logger as l
 
 from magtogoek.exceptions import MagtogoekExit
+from magtogoek.adcp.rdi_reader import RdiReader, PD0ConfigError, PD0FormatError
 from magtogoek.adcp.rti_reader import RtiReader
 from magtogoek.adcp.tools import dday_to_datetime64
 from magtogoek.utils import get_files_from_expression, format_filenames_for_print
-from pycurrents.adcp import rdiraw
-from pycurrents.adcp.rdiraw import Multiread, rawfile
-
-# This is to prevent pycurrents from printing warnings.
-logging.getLogger(rdiraw.__name__).setLevel("CRITICAL")
-
 RDI_SONAR = ["wh", "sv", "os", "sw_pd0"]
 RTI_SONAR = ["sw"]
 
@@ -126,12 +120,7 @@ def load_adcp_binary(
     filenames = get_files_from_expression(filenames)
 
     if sonar == "sv":
-        l.warning(
-            """(from pycurrents)
-- The SV support is under development.  Missing features:
-- The 0x7000-0x7004 IDs are not being parsed and stored.
-- See pycurrents.adcp.rdiraw module for for information"""
-        )
+        l.log("Sentinel V: the 0x7000-0x7004 data types are not decoded.")
 
     # ------------------------ #
     # Reading the data file(s) #
@@ -153,28 +142,24 @@ def load_adcp_binary(
             l.log(format_filenames_for_print("RDI pd0", filenames))
 
         try:
-            data = Multiread(fnames=filenames, sonar=sonar, yearbase=yearbase).read(
-                start=start_trim, stop=-end_trim if end_trim else None
+            data = RdiReader(filenames=filenames, sonar=sonar, yearbase=yearbase).read(
+                start_trim=start_trim, end_trim=end_trim
             )
-            if not data:
-                raise MagtogoekExit("The sum of the trim values is greater than the number of ensemble. Exiting")
-            data.vel = np.asarray(data.vel)
-            if "vbvel" in data:
-                data.vbvel = np.asarray(data.vbvel)
-            if "bt_vel" in data:
-                data.bt_vel = np.asarray(data.bt_vel)
-        except RuntimeError:
+        except PD0FormatError:
             raise MagtogoekExit(f"ERROR: The input_files are not in a RDI pd0 format. RDI sonar : {RDI_SONAR}. Exiting")
+        except PD0ConfigError as error:
+            raise MagtogoekExit(f"ERROR: {error}\nExiting")
+        except ValueError as error:
+            raise MagtogoekExit(f"{error} Exiting")
+        data.vel = np.asarray(data.vel)
+        if "vbvel" in data:
+            data.vbvel = np.asarray(data.vbvel)
+        if "bt_vel" in data:
+            data.bt_vel = np.asarray(data.bt_vel)
 
-        # Reading the files FixedLeaders to check for invalid config.
+        # Checking the FixedLeaders of all ensembles for invalid config.
         # noinspection PyTupleAssignmentBalance
-        data.sysconfig["up"], invalid_config_count = check_pd0_fixed_leader(
-            filenames=filenames,
-            sonar=sonar,
-            yearbase=yearbase,
-            start_trim=start_trim,
-            end_trim=end_trim,
-        )
+        data.sysconfig["up"], invalid_config_count = check_pd0_fixed_leader(data.fixed_leaders)
 
         if invalid_config_count:
             l.warning(
@@ -476,32 +461,18 @@ def load_adcp_binary(
     return dataset
 
 
-def check_pd0_fixed_leader(
-    filenames: tp.Union[str, tp.List[str]],
-    sonar: str,
-    yearbase: int = None,
-    start_trim: int = None,
-    end_trim: int = None,
-) -> tp.Tuple[bool, int]:
-    """Read Teledyne RDI binary FixedLeader.
-    Returns the most common orientation and flag for an invalid config.
+def check_pd0_fixed_leader(fixed_leaders: np.ndarray) -> tp.Tuple[bool, int]:
+    """Check the Teledyne RDI FixedLeader of every ensemble.
+
+    Returns the most common orientation and the number of invalid configurations.
 
     Invalid config -> msb=`11111111` and lsb=`11111111`
-    Using: rawfile().read() to get the FixedLeader for all  pings.
 
     Parameters
     ----------
-    filenames:  Optional
-        File(s) to read.
-    sonar:  Optional
-        sonar type passed to pycurrents.Multiread.
-        ('nb', 'bb', 'wh', 'sv', or 'os')
-    yearbase: Optional
-        start year of the sampling.
-    start_trim:  Optional
-        Number of ensemble to cut from the start.
-    end_trim:  Optional
-        Number of ensemble to cut from the end.
+    fixed_leaders :
+        Structured array of the FixedLeaders of the ensembles read
+        (`fixed_leaders` field of the RdiReader output, already trimmed).
 
     Returns
     -------
@@ -517,31 +488,13 @@ def check_pd0_fixed_leader(
     of change in the fixed_leader of some ping. A check up of some
     the fixed_leader parameters is done in the  processing.
     """
-    # uses rawfile() to get the FixedLeader.
-    if isinstance(filenames, list):
-        fixed_leader = np.concatenate(
-            [
-                rawfile(fname=fname, sonar=sonar, yearbase=yearbase)
-                .read(varlist=["FixedLeader"])
-                .raw.FixedLeader
-                for fname in filenames
-            ]
-        )
-    else:
-        fixed_leader = (
-            rawfile(fname=filenames, sonar=sonar, yearbase=yearbase)
-            .read(varlist=["FixedLeader"])
-            .raw.FixedLeader
-        )
     bad_config_value = 2 ** 16 - 1
     _up = int('10000000', 2)
 
-    orientations = fixed_leader["SysCfg"][start_trim:-end_trim if end_trim else None] & _up
+    orientations = fixed_leaders["SysCfg"] & _up
     upward_looking = np.mean(orientations) > 63
 
-    invalid_config_count = np.sum(
-        (fixed_leader["SysCfg"][start_trim:-end_trim if end_trim else None] == bad_config_value)
-    )
+    invalid_config_count = np.sum(fixed_leaders["SysCfg"] == bad_config_value)
 
     return upward_looking, invalid_config_count
 

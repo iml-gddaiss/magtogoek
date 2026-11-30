@@ -292,7 +292,7 @@ def config_list_outlier_regions(ctx, **options):
 @add_options(adcp_options(sonar=False))
 @click.option(
     "-s", "--sonar", type=click.Choice(["wh", "sv", "os", "sw", "sw_pd0"]),
-    help="String designating type of adcp. This  is fed to CODAS Multiread or switches to the magtogoek RTIReader.",
+    help="String designating type of adcp. Selects the magtogoek RdiReader (wh, sv, os, sw_pd0) or RtiReader (sw).",
     required=True,
 )
 @click.option("--headless",

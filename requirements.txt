@@ -1,5 +1,3 @@
-hg+https://currents.soest.hawaii.edu/hgstage/pycurrents
-
 pytest~=6.2.3
 xarray~=0.21.1
 datetime~=4.3

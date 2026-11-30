@@ -60,13 +60,9 @@ Running the `git pull` command within the project folder will update the
 package from the GitHub main branch to the latest version.
 
 ### Requirements
-Magtogoek uses the external python package pycurrents made by UH Currents Group at the University of Hawaii to process Teledyne ADCP data. 
-Pycurrents is only available on unix systems.
-Pycurrents can be cloned from their [mercurial repository](https://currents.soest.hawaii.edu/hgstage/pycurrents) and installed with `pip install`.
-```shell
-    $ hg clone https://currents.soest.hawaii.edu/hgstage/pycurrents
-    $ pip install pycurrents
-```
+Teledyne RDI PD0 files (`.000`, `.PD0`, VMDAS `.ENR`/`.ENS`/`.ENX`/`.STA`/`.LTA`) are read by
+Magtogoek's own `magtogoek.adcp.rdi_reader` (numpy only). Earlier versions required the
+pycurrents package from the UH Currents Group; it is no longer needed.
 
 
 ### Configuration file guide
