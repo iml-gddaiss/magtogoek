@@ -24,7 +24,9 @@ def dday_to_datetime64(dday: np.ndarray, yearbase: int) -> tp.Tuple[NDArray, NDA
     """
     start_time = Timestamp(str(yearbase) + "-01-01")
     time = np.array(
-        to_datetime(dday, unit="D", origin=start_time, utc=True).strftime(
+        # Round to the millisecond first: float decimal days can land a few
+        # microseconds below a whole second, which strftime would truncate.
+        to_datetime(dday, unit="D", origin=start_time, utc=True).round("ms").strftime(
             "%Y-%m-%d %H:%M:%S"
         ),
         dtype="datetime64[s]",
