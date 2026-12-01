@@ -1,7 +1,6 @@
 """
 Script that contains different click options and the functions to add them to the click command.
 
-FIXME
 """
 
 import click
@@ -18,17 +17,15 @@ def add_options(options):
     return _add_options
 
 
-def adcp_options(input_files=True, yearbase=True, sonar=True):
-    """return shared adcp options. They can they be passe with the add option decorator
-    Paramters:
+def general_options(input_files=True):
+    """Return shared general options. They can be passed to Click using @add_options()
+
+     Parameters:
     ----------
     inputs_files:
         Adds input_options
-    yearbase:
-        Adds yearbase
-    sonar:
-        Adds sonar
-    """
+
+        """
     options = []
     if input_files:
         options += [
@@ -40,7 +37,6 @@ def adcp_options(input_files=True, yearbase=True, sonar=True):
                 help="Expression identifying adcp files. Call `-i` for each files.",
             )
         ]
-
     options += [
         click.option(
             "-n",
@@ -59,7 +55,7 @@ def adcp_options(input_files=True, yearbase=True, sonar=True):
         click.option(
             "--merge/--no-merge",
             help="""Merge input into one output file.,
-    Default --merge""",
+        Default --merge""",
             default=True,
         ),
         click.option(
@@ -67,9 +63,47 @@ def adcp_options(input_files=True, yearbase=True, sonar=True):
             "--navigation_file",
             type=click.Path(exists=True),
             help="""path/to/netcdf4 file containing the nav data made with
-            the `make_navigation` function. (`from magtogoek.utils import make_navigation`)""",
+                the `make_navigation` function. (`from magtogoek.utils import make_navigation`)""",
+        ),
+        click.option(
+            "--mk-log/--no-log",
+            help="""Make an output log of the processing.""",
+            default=True,
+            show_default=True,
+        ),
+        click.option(
+            "--mk-fig/--no-fig",
+            help="""Make figures to inspect the data.""",
+            default=True,
+            show_default=True,
+        ),
+        click.option(
+            "--bodc-name/--gen-name",
+            help="""Name of the output variables. Using --gen-name
+        outputs generic variables names instead of BODC P01 name.
+        [default: --bodc-name]""",
+            default=True,
+        ),
+        click.option(
+            "--qc/--no-qc", help="Do quality control.", default=True, show_default=True,
         ),
     ]
+
+    return options
+
+
+def adcp_options(sonar=True):
+    """Return shared adcp options. They can be passed to Click using @add_options()
+
+    Parameters:
+    ----------
+    yearbase:
+        Adds yearbase
+    sonar:
+        Adds sonar
+    """
+    options = []
+
     if sonar:
         options += [
             click.option(
@@ -79,16 +113,16 @@ def adcp_options(input_files=True, yearbase=True, sonar=True):
                 help="""String designating the type of adcp. Use --info option for more information.""",
             )
         ]
-    if yearbase:
-        options += [
-            click.option(
-                "-y",
-                "--yearbase",
-                type=click.INT,
-                help="""Year when the adcp sampling started. ex: `1970`""",
-            )
-        ]
     options += [
+        click.option(
+            "-y",
+            "--yearbase",
+            type=click.INT,
+            help="""Year when the adcp sampling started. ex: `1970`""",
+            required=False
+        ),
+        click.option("-T", "--platform_type", type=click.Choice(["buoy", "mooring", "ship", "lowered"]),
+                     help="Used for Proper BODC variables names", default="buoy"),
         click.option(
             "-O",
             "--adcp-orientation",
@@ -123,62 +157,6 @@ def adcp_options(input_files=True, yearbase=True, sonar=True):
     Formats: Date "YYYY-MM-DD" or "YYYY-MM-DDThh:mm:ss.ssss",  Count (int): """,
             nargs=1,
             default=None,
-        ),
-        click.option(
-            "--qc/--no-qc", help="Do quality control.", default=True, show_default=True,
-        ),
-        click.option(
-            "-a",
-            "--amplitude-threshold",
-            type=click.FLOAT,
-            help="Amplitude threshold (0-255). Defaults to 0.",
-            nargs=1,
-            default=0,
-            show_default=True,
-        ),
-        click.option(
-            "-p",
-            "--percentgood-threshold",
-            type=click.FLOAT,
-            help="Percentage of 4 beam threshold (0-100). Defaults to 90.",
-            default=90,
-            show_default=True,
-        ),
-        click.option(
-            "-c",
-            "--correlation-threshold",
-            type=click.FLOAT,
-            help="Correlation threshold (0-255).",
-            nargs=1,
-            default=64,
-            show_default=True,
-        ),
-        click.option(
-            "-u",
-            "--horizontal-velocity-threshold",
-            type=click.FLOAT,
-            help="Horizontal velocity threshold (u,v). [m/s]",
-            nargs=1,
-            default=5,
-            show_default=True,
-        ),
-        click.option(
-            "-w",
-            "--vertical-velocity-threshold",
-            type=click.FLOAT,
-            help="Vertical velocity threshold (w).  [m/s]",
-            nargs=1,
-            default=5,
-            show_default=True,
-        ),
-        click.option(
-            "-e",
-            "--error-velocity-threshold",
-            type=click.FLOAT,
-            help="Error velocity threshold. [m/s]",
-            nargs=1,
-            default=5,
-            show_default=True,
         ),
         click.option(
             "--sidelobes/--no-sidelobes",
@@ -223,77 +201,7 @@ def adcp_options(input_files=True, yearbase=True, sonar=True):
             default=None,
             multiple=True,
         ),
-        click.option(
-            "-M",
-            "--motion_correction_mode",
-            help="""Corrects motion with bottomTrack `bt` or navigation `nav`. Use
-            `off` turn off motion correction mode.
-            For `nav`, a netcdf file made with `magtogoek.navigation` needs to be
-            with options `-N` for the `nav` option.""",
-            default="bt",
-            type=click.Choice(["bt", "nav", "off"]),
-        ),
-        click.option(
-            "-P",
-            "--pitch-threshold",
-            type=click.FLOAT,
-            help="Pitch threshold (0-180).",
-            nargs=1,
-            default=20,
-            show_default=True,
-        ),
-        click.option(
-            "-R",
-            "--roll-threshold",
-            type=click.FLOAT,
-            help="Roll threshold (0-180).Defaults to 20.",
-            nargs=1,
-            default=20,
-            show_default=True,
-        ),
-        click.option(
-            "--drop-pg/--keep-pg",
-            help="""Drop the percent good data from the output dataset.
-    [default: --drop-pg]""",
-            default=True,
-        ),
-        click.option(
-            "--drop-corr/--keep-corr",
-            help="""Drop the correlation data from the output dataset.
-    [default: --drop-corr]""",
-            default=True,
-        ),
-        click.option(
-            "--drop-amp/--keep-amp",
-            help="""Drop the amplitude data from the output dataset.
-    [default: --drop-amp]""",
-            default=True,
-        ),
-        click.option(
-            "--mk-log/--no-log",
-            help="""Make an output log of the processing.""",
-            default=True,
-            show_default=True,
-        ),
-        click.option(
-            "--mk-fig/--no-fig",
-            help="""Make figures to inspect the data.""",
-            default=True,
-            show_default=True,
-        ),
-        click.option(
-            "--bodc-name/--gen-name",
-            help="""Name of the output variables. Using --gen-name
-    outputs generic variables names instead of BODC P01 name.
-    [default: --bodc-name]""",
-            default=True,
-        ),
-        click.option(
-            "--keep_bt/--discard-bt",
-            help="""Weather to use or discard the bottom (bt) track data.""",
-            default=True,
-            show_default=True,
-        ),
+        click.option("--ct/--no-ct", help="Use to do Coordinate Transformation (ct)", default=True),
         click.option(
             "--start_time",
             type=click.STRING,
@@ -313,12 +221,110 @@ def adcp_options(input_files=True, yearbase=True, sonar=True):
             default=None,
         ),
         click.option(
-            "--odf_dtype",
-            type=click.Choice(['both', 'vel', 'anc']),
-            help="Type of ODF file to output.",
+            "-a",
+            "--amplitude-threshold",
+            type=click.FloatRange(0, 255),
+            help="Amplitude threshold (0-255). Defaults to 0.",
             nargs=1,
-            default='both',
+            default=0,
             show_default=True,
         ),
+        click.option(
+            "-p",
+            "--percentgood-threshold",
+            type=click.FloatRange(0, 100),
+            help="Percentage of 4 beam threshold (0-100). Defaults to 90.",
+            default=90,
+            show_default=True,
+        ),
+        click.option(
+            "-c",
+            "--correlation-threshold",
+            type=click.FloatRange(0, 255),
+            help="Correlation threshold (0-255).",
+            nargs=1,
+            default=64,
+            show_default=True,
+        ),
+        click.option(
+            "-u",
+            "--horizontal-velocity-threshold",
+            type=click.FloatRange(0),
+            help="Horizontal velocity threshold (u,v). [m/s]",
+            nargs=1,
+            default=5,
+            show_default=True,
+        ),
+        click.option(
+            "-w",
+            "--vertical-velocity-threshold",
+            type=click.FloatRange(0),
+            help="Vertical velocity threshold (w).  [m/s]",
+            nargs=1,
+            default=5,
+            show_default=True,
+        ),
+        click.option(
+            "-e",
+            "--error-velocity-threshold",
+            type=click.FloatRange(0),
+            help="Error velocity threshold. [m/s]",
+            nargs=1,
+            default=5,
+            show_default=True,
+        ),
+        click.option(
+            "-P",
+            "--pitch-threshold",
+            type=click.FloatRange(0, 180),
+            help="Pitch threshold (0-180).",
+            nargs=1,
+            default=20,
+            show_default=True,
+        ),
+        click.option(
+            "-R",
+            "--roll-threshold",
+            type=click.FloatRange(0, 180),
+            help="Roll threshold (0-180).Defaults to 20.",
+            nargs=1,
+            default=20,
+            show_default=True,
+        ),
+        click.option(
+            "--drop-pg/--keep-pg",
+            help="""Drop the percent good data from the output dataset.
+        [default: --drop-pg]""",
+            default=True,
+        ),
+        click.option(
+            "--drop-corr/--keep-corr",
+            help="""Drop the correlation data from the output dataset.
+        [default: --drop-corr]""",
+            default=True,
+        ),
+        click.option(
+            "--drop-amp/--keep-amp",
+            help="""Drop the amplitude data from the output dataset.
+        [default: --drop-amp]""",
+            default=True,
+        ),
+        click.option(
+            "--keep_bt/--discard-bt",
+            help="""Weather to use or discard the bottom (bt) track data.""",
+            default=True,
+            show_default=True,
+        ),
+        click.option(
+            "-M",
+            "--motion_correction_mode",
+            help="""Corrects motion with bottomTrack `bt` or navigation `nav`. Use
+                `off` turn off motion correction mode.
+                For `nav`, a netcdf file made with `magtogoek.navigation` needs to be
+                with options `-N` for the `nav` option.""",
+            default="bt",
+            type=click.Choice(["bt", "nav", "off"]),
+        ),
     ]
+
     return options

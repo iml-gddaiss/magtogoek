@@ -1,7 +1,8 @@
 import os
 from setuptools import find_packages, setup
 
-from magtogoek.version import VERSION
+VERSION = "0.0.1"
+
 
 def read_file(fname):
     return open(os.path.join(os.path.dirname(__file__), fname)).read()
@@ -15,35 +16,32 @@ setup(
     description="""Magtogoek is a Linux python package and command line application (CLI) for processing ocean data. At the moment, only Accoustisc Doopler Current Profiler (ADCP) data can be processed. This package is developped by the Scientific Advice, Information and Support Branch at the Fisheries and Ocean Canada Maurice-Lamontagne Institute.""",
     long_description=read_file('README.md'),
     long_description_content_type="text/markdown",
-    url="https://github.com/JeromeJGuay/magtogoek",
+    url="https://github.com/iml-gddaiss/magtogoek",
     install_requires=[
-        "pytest==6.2.3",
-        "xarray==0.21.1",
-        "matplotlib>=3.5.0",
-        "scipy>=1.7.0",
-        "numpy~=1.21.3",
-        "pandas~=1.2.3",
-        "netCDF4~=1.5.8",
-        "pathlib~=1.0.1",
-        "nptyping~=1.4.4",
-        "datetime==4.3",
-        "configparser==5.0.2",
-        "pathlib==1.0.1",
-        "click==7.1.2",
-        "tqdm>=4.59.0",
-        "pygeodesy==21.8.12",
-        "gpxpy==1.4.2",
-        "pynmea2==1.18.0",
-        "cmocean~=2.0",
-        "obsub==0.2",
-        "crc16==0.1.1",
-        "pyqt5",
-        "pycurrents @ hg+https://currents.soest.hawaii.edu/hgstage/pycurrents",
+        "numpy>=1.26",
+        "pandas>=2.1.1",
+        "xarray>=2023.12",
+        "scipy>=1.11.2",
+        "matplotlib>=3.8",
+        "netCDF4>=1.6.5",
+        "gsw>=3.6.17.post1",
+        "pint>=0.23",
+        "pint-xarray>=0.3",
+        "click>=8.1",
+        "tqdm>=4.66",
+        "pygeodesy>=23.12",
+        "gpxpy>=1.6",
+        "pynmea2>=1.19",
+        "cmocean>=3.1",
+        "obsub>=0.2",
+        "crc16>=0.1.1",
+        "pyqt5>=5.15",
     ],
+    extras_require={"test": ["pytest>=8"]},
     packages=find_packages(),
-    package_data={"": ["*.json"], "magtogoek/test": ["files/*.*"]},
+    package_data={"": ["*.json"], "magtogoek/tests": ["files/*.*"]},
     include_package_data=True,
     classifiers=["Programming Language :: Python :: 3"],
-    python_requires="~=3.8",
+    python_requires=">=3.10",
     entry_points={"console_scripts": ["mtgk=magtogoek.app:magtogoek", ]},
 )

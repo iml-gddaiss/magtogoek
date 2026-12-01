@@ -3,13 +3,12 @@
 author : jerome.guay@protonamil.com
 date : Feb. 16, 2021
 
-This script contains `format_variables_namnes_and_attributes()` function that, as the name may
+This script contains `format_variables_names_and_attributes()` function that, as the name may
 suggest, formats a xarray dataset variables attributes have SeaDataNet, CF Conventions and other
 attributes. This script requires json files containing the `static` metadata to add to variables.
 The json files can be made by executing static_attributes.py script which can be edited to change
 where the json is saved.
 
-   $ python static_attributes.py
 
 static variables attributes :
  -'standard_name'
@@ -32,124 +31,147 @@ Sea Also
 Read the functions and the docs below. They are pretty explicit.
 """
 import typing as tp
-from pathlib import Path
 
 import numpy as np
 import xarray as xr
 
+from magtogoek import logger as l, CONFIGURATION_PATH
 from magtogoek.utils import json2dict
 
-STATIC_ATTRIBUTES_RELATIVE_FILE_PATH = "files/CF_P01_GF3_formats.json"
-STATIC_ATTRIBUTES_ABSOLUTE_FILE_PATH = (
-    Path(__file__).resolve().parent.joinpath(STATIC_ATTRIBUTES_RELATIVE_FILE_PATH).resolve()
-)
+
+STATIC_ATTRIBUTES_PATH = CONFIGURATION_PATH.joinpath("CF_P01_GF3_formats.json")
+
+CF_P01_GF3_ATTRS_KEY_TO_ADD = [
+    "standard_name",
+    "positive",
+    "units",
+    "long_name",
+    "sdn_parameter_urn",
+    "sdn_parameter_name",
+    "sdn_uom_urn",
+    "sdn_uom_name",
+    "legacy_GF3_code"
+]
 
 
-def format_variables_names_and_attributes(dataset: xr.Dataset) -> xr.Dataset:
+def format_variables_names_and_attributes(
+        dataset: xr.Dataset,
+        use_bodc_name: bool,
+        p01_codes_map: dict,
+        cf_profile_id: str = 'time',
+) -> xr.Dataset:
     """Format variables names and attributes
-
     Returns dataset with variables attributes set.
 
     Convert variables names to BODC and then adds CF and SeaDataNet metadata
     to variables attributes. Coordinates names are always changed back to their
-    original names (generic_name). Variables names can also be changed back to
-    their original names (generic_name) setting `use_bodc_codes` as `False`/
+    original names (generic_name). Variable names can also be keep their
+    original names (generic_name) setting `use_bodc_codes` as `False`.
 
-    Require dataset global attributes  :
-        `bodc_name` : Bool to say that indicates if the dataset has uses bodc name.
-        `P01_CODES` : a dictionary containing `generic_name`:`p01_codes`
-             as keys and items.
-
-    None essential global attributes :
-        `sensor_type` :
-        `sensor_depth` :
-        `sensor_serial` :
-        `VAR_TO_ADD_SENSOR_TYPE` : List of P01 parameters codes of variables to which
-            add the sensor_type attributes.
 
     Parameters
     ----------
     dataset :
-        dataset to format. The dataset must contain a global_attributes named `P01_CODE_TRANSLATOR`
-    which has to be a dictionary containing `generic_name`:`p01_code` as keys and items.
+        dataset to format.
+    use_bodc_name :
+        True if the bodc_name are to be used.
+    p01_codes_map :
+        generic name to bodc p01_code mapping.
+    cf_profile_id :
+        Name of the coordinate to add the attributes {'cf_role': 'profile_id'}
 
     Notes
     -----
+
+    Raises
+    ------
+    `ValueError` if units in dataarray attributes don't match those in the CF_P01_GF3_formats.json file.
     """
-    for var in dataset.variables:
-        dataset[var].attrs["generic_name"] = var
+    _add_generic_name_to_variables(dataset)
 
     original_coords_name = dataset.coords
 
-    dataset = _convert_variables_names(dataset)
-    if "VAR_TO_ADD_SENSOR_TYPE" in dataset.attrs:
-        for var in dataset.attrs["VAR_TO_ADD_SENSOR_TYPE"]:
-            if var in dataset:
-                dataset[var].attrs["sensor_type"] = dataset.attrs["sensor_type"]
+    dataset = _generic_to_bodc_name(dataset, p01_codes_map)
 
-    _add_sdn_and_cf_var_attrs(dataset, json2dict(STATIC_ATTRIBUTES_ABSOLUTE_FILE_PATH))
+    _add_sdn_and_cf_var_attrs(dataset, json2dict(STATIC_ATTRIBUTES_PATH))
 
-    if dataset.attrs['bodc_name'] is not True:
-        dataset = _convert_variables_names(dataset, convert_back_to_generic=True)
+    if use_bodc_name is not True:
+        dataset = _bodc_to_generic_name(dataset, p01_codes_map)
     else:
-        dataset = dataset.rename(
-            {dataset.attrs["P01_CODES"][name]: name for name in original_coords_name}
-        )
+        _coord_name_map = {var: p01_codes_map[var] for var in original_coords_name}
+        dataset = _bodc_to_generic_name(dataset, _coord_name_map)
 
     _add_data_min_max_to_var_attrs(dataset)
-
-    if dataset.attrs["sensor_depth"]:
-        _add_sensor_depth_to_var_attrs(dataset)
-    if dataset.attrs["serial_number"]:
-        _add_sensor_serial_to_var_attrs(dataset)
 
     _add_ancillary_variables_to_var_attrs(dataset)
     _add_names_to_qc_var_attrs(dataset)
 
+    if cf_profile_id in dataset.variables:
+        dataset[cf_profile_id].attrs['cf_role'] = 'profile_id'
+
+    l.log("Variables attributes added.")
+
     return dataset
 
 
-def _convert_variables_names(
-    dataset: xr.Dataset, convert_back_to_generic: bool = False
-) -> xr.Dataset:
-    """Convert variable and coords names.
+def _add_generic_name_to_variables(dataset: xr.Dataset):
+    for var in dataset.variables:
+        dataset[var].attrs["generic_name"] = var
 
-    From generic to BODC P01 names or from BODC P01 to generic names if
-    `convert_back_to_generic` is True.
+
+def _generic_to_bodc_name(dataset: xr.Dataset, p01_codes: dict)->xr.Dataset:
+    """Change variable names from generic to bodc
 
     Parameters
     ----------
     dataset :
-        FIXME
-    convert_back_to_generic:
-       converts from bodc to generic.
-    Notes
-    -----
-    Converting names is used to add the convention attributes to variables.
+        dataset to format
+    p01_codes :
+        generic name to bodc p01_code mapping.
+
+    Returns
+    -------
+    dataset with bodc variable names
     """
-    varname_translator = {**dataset.attrs["P01_CODES"]}
+    return _rename_dataset_variables(dataset=dataset, varname_map=p01_codes)
 
-    if convert_back_to_generic:
-        # mapping key and value and value to key
-        varname_translator = dict(
-            (value, key) for key, value in varname_translator.items()
+
+def _bodc_to_generic_name(dataset: xr.Dataset, p01_codes: dict)->xr.Dataset:
+    """Change variable names from bodc to generic
+
+    Parameters
+    ----------
+    dataset :
+        dataset to format
+    p01_codes :
+        generic name to bodc p01_code mapping.
+
+    Returns
+    -------
+    dataset with generic variable names
+    """
+    varname_map = dict(
+            (value, key) for key, value in p01_codes.items()
         )
-
-    for key in tuple(varname_translator.keys()):
-        if key not in dataset:
-            del varname_translator[key]
-
-    dataset = dataset.rename(varname_translator)
-
-    return dataset
+    return _rename_dataset_variables(dataset=dataset, varname_map=varname_map)
 
 
-def _add_sdn_and_cf_var_attrs(dataset: xr.Dataset, sdn: tp.Dict):
+def _rename_dataset_variables(dataset: xr.Dataset, varname_map: dict) -> xr.Dataset:
+    """Rename variable using varname_map {old: new}"""
+    _varname_map = {}
+    for key, item in varname_map.items():
+        if key in dataset:
+            _varname_map[key] = item
+    return dataset.rename(_varname_map)
+
+
+
+def _add_sdn_and_cf_var_attrs(dataset: xr.Dataset, sdn_meta: tp.Dict):
     """add sdn (sea data net) attributes.
 
     Parameters
     ----------
-    sdn :
+    sdn_meta :
         sdn is a dictionary with the P01 variable Code as `key` and dictionary
     of attributes as `value`. The dictionary is saved as a json file in
     magtogoek/files/sdn.json
@@ -166,54 +188,51 @@ def _add_sdn_and_cf_var_attrs(dataset: xr.Dataset, sdn: tp.Dict):
      -'sdn_uom_urn'
      -'sdn_uom_name'
      -'legacy_GF3_code'
-
     """
-    variables = set(dataset.variables).intersection(set(sdn.keys()))
-    for var in variables:
-        dataset[var] = dataset[var].assign_attrs(sdn[var])
+    common_variables = set(dataset.variables).intersection(set(sdn_meta.keys()))
+    for var in common_variables:
+        _check_units(dataset[var], sdn_meta[var])
+        var_attrs = {key: value for key, value in sdn_meta[var].items() if key in CF_P01_GF3_ATTRS_KEY_TO_ADD}
+        dataset[var].attrs.update(var_attrs)
+
+
+def _check_units(dataarray: xr.DataArray, sdn_meta: dict):
+    """Raise error if units don't match. Use for development."""
+    if "units" in dataarray.attrs:
+        if dataarray.attrs['units']:  # not none or empty string
+            if sdn_meta['units'] != dataarray.attrs['units']:
+                raise ValueError(f"DataArray ({dataarray.name}) units ({dataarray.attrs['units']}) and SND_META ({sdn_meta['units']}) units don't match")
 
 
 def _add_data_min_max_to_var_attrs(dataset):
     """adds data max and min to variables except ancillary and coords variables)"""
     for var in set(dataset.variables).difference(set(dataset.coords)):
         if "_QC" not in var:
-            if dataset[var].dtype == float:
-                dataset[var].attrs["data_max"] = dataset[var].max().values
-                dataset[var].attrs["data_min"] = dataset[var].min().values
-
-
-def _add_sensor_depth_to_var_attrs(dataset: xr.Dataset):
-    """Add sensor depth to variables with sensor_type"""
-    for var in dataset.variables:
-        if "sensor_type" in dataset[var].attrs:
-            if dataset[var].attrs["sensor_type"] == dataset.attrs["sensor_type"]:
-                dataset[var].attrs["sensor_depth"] = dataset.attrs["sensor_depth"]
-
-
-def _add_sensor_serial_to_var_attrs(dataset: xr.Dataset):
-    """Add sensor serial number `dataset['serial_number'] to variables using XducerDepth."""
-    for var in dataset.variables:
-        if "sensor_type" in dataset[var].attrs:
-            if dataset[var].attrs["sensor_type"] == dataset.attrs["sensor_type"]:
-                dataset[var].attrs["serial_number"] = dataset.attrs["serial_number"]
+            if dataset[var].dtype in (float, int):  # Use to be only float but that I did know why (June 30th 2023)
+                dataset[var].attrs["data_max"] = dataset[var].max().values.item() # item() get the value out of the
+                dataset[var].attrs["data_min"] = dataset[var].min().values.item() #  numpy array. Maybe not necessary
 
 
 def _add_ancillary_variables_to_var_attrs(dataset: xr.Dataset):
     """add ancillary_variables to variables attributes
 
-    Looks for `_QC` variable names and adds 'ancillary_variables` attributes
+    Looks for `_QC` variable names and adds `ancillary_variables` attributes
     to the corresponding variables.
     """
     for var in list(dataset.variables):
-        if "_QC" == var[-3:]:
-            dataset[var[:-3]].attrs["ancillary_variables"] = var
+        if "_QC" in var:
+            param = var.split("_QC")[0]
+            if "ancillary_variables" in dataset[param].attrs:
+                dataset[param].attrs["ancillary_variables"] += " " + var
+            else:
+                dataset[param].attrs["ancillary_variables"] = var
 
 
 def _add_names_to_qc_var_attrs(dataset: xr.Dataset) -> None:
     """add long_name and standard_name to QualityControl `_QC` variables."""
     for var in list(map(str, dataset.variables)):
         if "_QC" in var:
-            value = f"Quality flag for {var.split('_')[0]}"
+            value = f"Quality flag for {var.split('_QC')[0]}"
             dataset[var].attrs["long_name"] = value
             dataset[var].attrs["standard_name"] = value
 
@@ -241,7 +260,9 @@ def compute_global_attrs(dataset: xr.Dataset):
 
     """
     _geospatial_global_attrs(dataset)
-    _time_global_attrs(dataset)
+
+    if "time" in dataset.coords:
+        _time_global_attrs(dataset)
 
 
 def _time_global_attrs(dataset: xr.Dataset):
@@ -260,11 +281,10 @@ def _time_global_attrs(dataset: xr.Dataset):
     dataset.attrs["time_coverage_end"] = str(
         dataset.time.data[-1].astype("datetime64[s]")
     )
-    number_day = np.round(
-        (dataset.time[-1].data - dataset.time.data[0]).astype(float)
-        / (1e9 * 60 * 60 * 24),
+    number_day = float(np.round(
+        (dataset.time.data[-1] - dataset.time.data[0]) / np.timedelta64(1, "D"),
         3,
-    )
+    ))
 
     dataset.attrs["time_coverage_duration"] = number_day
     dataset.attrs["time_coverage_duration_units"] = "days"
@@ -296,10 +316,10 @@ def _geospatial_global_attrs(dataset: xr.Dataset):
      -geospatial_vertical_units
     """
 
-    if "lat" in dataset:
-        dataset.attrs["latitude"] = round(dataset.lat.data.mean(), 4)
-        dataset.attrs["geospatial_lat_min"] = round(dataset.lat.data.min(), 4)
-        dataset.attrs["geospatial_lat_max"] = round(dataset.lat.data.max(), 4)
+    if "lat" in dataset.variables:
+        dataset.attrs["latitude"] = round(dataset.lat.mean().values.item(), 4)
+        dataset.attrs["geospatial_lat_min"] = round(dataset.lat.min().values.item(), 4)
+        dataset.attrs["geospatial_lat_max"] = round(dataset.lat.max().values.item(), 4)
         dataset.attrs["geospatial_lat_units"] = "degrees north"
     elif "latitude" in dataset.attrs:
         if dataset.attrs["latitude"]:
@@ -307,10 +327,10 @@ def _geospatial_global_attrs(dataset: xr.Dataset):
             dataset.attrs["geospatial_lat_max"] = round(dataset.attrs["latitude"], 4)
             dataset.attrs["geospatial_lat_units"] = "degrees north"
 
-    if "lon" in dataset:
-        dataset.attrs["longitude"] = round(dataset.lon.data.mean(), 4)
-        dataset.attrs["geospatial_lon_min"] = round(dataset.lon.data.min(), 4)
-        dataset.attrs["geospatial_lon_max"] = round(dataset.lon.data.max(), 4)
+    if "lon" in dataset.variables:
+        dataset.attrs["longitude"] = round(dataset.lon.mean().values.item(), 4)
+        dataset.attrs["geospatial_lon_min"] = round(dataset.lon.min().values.item(), 4)
+        dataset.attrs["geospatial_lon_max"] = round(dataset.lon.max().values.item(), 4)
         dataset.attrs["geospatial_lon_units"] = "degrees east"
     elif "longitude" in dataset.attrs:
         if dataset.attrs["longitude"]:
@@ -318,7 +338,8 @@ def _geospatial_global_attrs(dataset: xr.Dataset):
             dataset.attrs["geospatial_lon_max"] = round(dataset.attrs["longitude"], 4)
             dataset.attrs["geospatial_lon_units"] = "degrees east"
 
-    dataset.attrs["geospatial_vertical_min"] = round(dataset.depth.data.min(), 2)
-    dataset.attrs["geospatial_vertical_max"] = round(dataset.depth.data.max(), 2)
-    dataset.attrs["geospatial_vertical_positive"] = "down"
-    dataset.attrs["geospatial_vertical_units"] = "meters"
+    if 'depth' in dataset.variables:
+        dataset.attrs["geospatial_vertical_min"] = round(dataset.depth.min().values.item(), 2)
+        dataset.attrs["geospatial_vertical_max"] = round(dataset.depth.max().values.item(), 2)
+        dataset.attrs["geospatial_vertical_positive"] = "down"
+        dataset.attrs["geospatial_vertical_units"] = "meters"

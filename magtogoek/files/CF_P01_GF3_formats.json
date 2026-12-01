@@ -6,10 +6,182 @@
         "SDN:P06::",
         "SDN:GF3"
     ],
+
+    "vel_beam_1": {
+        "units": "m/s",
+        "long_name": "sea water velocity along beam 1",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "vel_beam_2": {
+        "units": "m/s",
+        "long_name": "sea water velocity along beam 2",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "vel_beam_3": {
+        "units": "m/s",
+        "long_name": "sea water velocity along beam 3",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "vel_beam_4": {
+        "units": "m/s",
+        "long_name": "sea water velocity along beam 4",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+
+    "bt_vel_beam_1": {
+        "units": "m/s",
+        "long_name": "seabed velocity along beam 1",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "bt_vel_beam_2": {
+        "units": "m/s",
+        "long_name": "seabed velocity along beam 2",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "bt_vel_beam_3": {
+        "units": "m/s",
+        "long_name": "seabed velocity along beam 3",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "bt_vel_beam_4": {
+        "units": "m/s",
+        "long_name": "seabed velocity along beam 4",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+
+    "vel_x_axis": {
+        "units": "m/s",
+        "long_name": "sea water velocity along the x-axis",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "vel_y_axis": {
+        "units": "m/s",
+        "long_name": "sea water velocity along the y-axis",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "vel_z_axis": {
+        "units": "m/s",
+        "long_name": "sea water velocity along the z-axis",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "vel_e": {
+        "units": "m/s",
+        "long_name": "sea water velocity error",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+
+    "bt_vel_x_axis": {
+        "units": "m/s",
+        "long_name": "seabed velocity along the x-axis",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "bt_vel_y_axis": {
+        "units": "m/s",
+        "long_name": "seabed velocity along the y-axis",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "bt_vel_z_axis": {
+        "units": "m/s",
+        "long_name": "seabed velocity along the z-axis",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "bt_vel_e": {
+        "units": "m/s",
+        "long_name": "seabed velocity error",
+        "sdn_parameter_urn": "SDN:P01::XXXXXXXX",
+        "sdn_parameter_name": "",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+
+    "LCEWLW01": {
+        "standard_name": "eastward_sea_water_velocity",
+        "units": "m/s",
+        "long_name": "eastward sea water velocity",
+        "sdn_parameter_urn": "SDN:P01::LCEWLW01",
+        "sdn_parameter_name": "Eastward current velocity (Eulerian measurement) in the water body by lowered acoustic doppler current profiler (ADCP)",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second",
+        "legacy_GF3_code": "SDN:GF3::EWCT"
+    },
+    "LCNSLW01": {
+        "standard_name": "northward_sea_water_velocity",
+        "units": "m/s",
+        "long_name": "northward sea water velocity",
+        "sdn_parameter_urn": "SDN:P01::LCNSLW01",
+        "sdn_parameter_name": "Northward current velocity (Eulerian measurement) in the water body by lowered acoustic doppler current profiler (ADCP)",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second",
+        "legacy_GF3_code": "SDN:GF3::NWCT"
+    },
+    "LRZALW01": {
+        "standard_name": "upward_sea_water_velocity",
+        "units": "m/s",
+        "long_name": "upward sea water velocity",
+        "sdn_parameter_urn": "SDN:P01::LRZALW01",
+        "sdn_parameter_name": "Upward current velocity (Eulerian measurement) in the water body by lowered acoustic doppler current profiler (ADCP)",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second",
+        "legacy_GF3_code": "SDN:GF3::VCSP"
+    },
+    "ERRVLW01": {
+        "units": "m/s",
+        "long_name": "error velocity in sea water",
+        "sdn_parameter_urn": "SDN:P01::LERRLW01",
+        "sdn_parameter_name": "Current velocity error in the water body by lowered acoustic doppler current profiler(ADCP)",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second",
+        "legacy_GF3_code": "SDN:GF3::ERRV"
+    },
+
     "LCEWAP01": {
         "standard_name": "eastward_sea_water_velocity",
-        "units": "m s-1",
-        "sensor_type": "adcp",
+        "units": "m/s",
         "long_name": "eastward sea water velocity",
         "sdn_parameter_urn": "SDN:P01::LCEWAP01",
         "sdn_parameter_name": "Eastward current velocity (Eulerian measurement) in the water body by moored acoustic doppler current profiler (ADCP)",
@@ -19,8 +191,7 @@
     },
     "LCNSAP01": {
         "standard_name": "northward_sea_water_velocity",
-        "units": "m s-1",
-        "sensor_type": "adcp",
+        "units": "m/s",
         "long_name": "northward sea water velocity",
         "sdn_parameter_urn": "SDN:P01::LCNSAP01",
         "sdn_parameter_name": "Northward current velocity (Eulerian measurement) in the water body by moored acoustic doppler current profiler (ADCP)",
@@ -30,8 +201,7 @@
     },
     "LRZAAP01": {
         "standard_name": "upward_sea_water_velocity",
-        "units": "m s-1",
-        "sensor_type": "adcp",
+        "units": "m/s",
         "long_name": "upward sea water velocity",
         "sdn_parameter_urn": "SDN:P01::LRZAAP01",
         "sdn_parameter_name": "Upward current velocity (Eulerian measurement) in the water body by moored acoustic doppler current profiler (ADCP)",
@@ -40,8 +210,7 @@
         "legacy_GF3_code": "SDN:GF3::VCSP"
     },
     "LERRAP01": {
-        "units": "m s-1",
-        "sensor_type": "adcp",
+        "units": "m/s",
         "long_name": "error velocity in sea water",
         "sdn_parameter_urn": "SDN:P01::LERRAP01",
         "sdn_parameter_name": "Current velocity error in the water body by moored acoustic doppler current profiler(ADCP)",
@@ -49,10 +218,10 @@
         "sdn_uom_name": "Metres per second",
         "legacy_GF3_code": "SDN:GF3::ERRV"
     },
+
     "LCEWAS01": {
         "standard_name": "eastward_sea_water_velocity",
-        "units": "m s-1",
-        "sensor_type": "adcp",
+        "units": "m/s",
         "long_name": "eastward sea water velocity",
         "sdn_parameter_urn": "SDN:P01::LCEWAS01",
         "sdn_parameter_name": "Eastward current velocity (Eulerian measurement) in the water body by shipborne acoustic doppler current profiler (ADCP)",
@@ -62,8 +231,7 @@
     },
     "LCNSAS01": {
         "standard_name": "northward_sea_water_velocity",
-        "units": "m s-1",
-        "sensor_type": "adcp",
+        "units": "m/s",
         "long_name": "northward sea water velocity",
         "sdn_parameter_urn": "SDN:P01::LCNSAS01",
         "sdn_parameter_name": "Northward current velocity (Eulerian measurement) in the water body by shipborne acoustic doppler current profiler (ADCP)",
@@ -73,8 +241,7 @@
     },
     "LRZAAS01": {
         "standard_name": "upward_sea_water_velocity",
-        "units": "m s-1",
-        "sensor_type": "adcp",
+        "units": "m/s",
         "long_name": "upward sea water velocity",
         "sdn_parameter_urn": "SDN:P01::LRZAAS01",
         "sdn_parameter_name": "Upward current velocity (Eulerian measurement) in the water body by shipborne acoustic doppler current profiler (ADCP)",
@@ -83,8 +250,7 @@
         "legacy_GF3_code": "SDN:GF3::VCSP"
     },
     "LERRAS01": {
-        "units": "m s-1",
-        "sensor_type": "adcp",
+        "units": "m/s",
         "long_name": "error velocity in sea water",
         "sdn_parameter_urn": "SDN:P01::LERRAS01",
         "sdn_parameter_name": "Current velocity error in the water body by shipborne acoustic doppler current profiler(ADCP)",
@@ -92,10 +258,43 @@
         "sdn_uom_name": "Metres per second",
         "legacy_GF3_code": "SDN:GF3::ERRV"
     },
+
+    "LCNSBT01": {
+        "units": "m/s",
+        "long_name": "northward seabed velocity",
+        "sdn_parameter_urn": "SDN:P01::LCNSBT01",
+        "sdn_parameter_name": "Northward velocity of water current (Eulerian measurement) in the water body by ADCP bottom tracking",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "LCEWBT01": {
+        "units": "m/s",
+        "long_name": "eastward seabed velocity",
+        "sdn_parameter_urn": "SDN:P01::LCEWBT01",
+        "sdn_parameter_name": "Eastward velocity of water current (Eulerian measurement) in the water body by ADCP bottom tracking",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "LRZABT01": {
+        "units": "m/s",
+        "long_name": "upward seabed velocity",
+        "sdn_parameter_urn": "SDN:P01::LRZABT01",
+        "sdn_parameter_name": "Upward velocity of water current (Eulerian measurement) in the water body by ADCP bottom tracking",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "LERRBT01": {
+        "units": "m/s",
+        "long_name": "seabed error velocity",
+        "sdn_parameter_urn": "SDN:P01::LERRBT01",
+        "sdn_parameter_name": "Current velocity error in the water body by ADCP bottom tracking",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+
     "TNIHCE01": {
         "standard_name": "signal_intensity_from_multibeam_acoustic_doppler_velocity_sensor_in_sea_water",
         "units": "counts",
-        "sensor_type": "adcp",
         "long_name": "ADCP echo intensity beam 1",
         "sdn_parameter_urn": "SDN:P01::TNIHCE01",
         "sdn_parameter_name": "Echo intensity from the water body by moored acoustic doppler current profiler (ADCP) beam 1",
@@ -106,7 +305,6 @@
     "TNIHCE02": {
         "standard_name": "signal_intensity_from_multibeam_acoustic_doppler_velocity_sensor_in_sea_water",
         "units": "counts",
-        "sensor_type": "adcp",
         "long_name": "ADCP echo intensity beam 2",
         "sdn_parameter_urn": "SDN:P01::TNIHCE02",
         "sdn_parameter_name": "Echo intensity from the water body by moored acoustic doppler current profiler (ADCP) beam 2",
@@ -117,7 +315,6 @@
     "TNIHCE03": {
         "standard_name": "signal_intensity_from_multibeam_acoustic_doppler_velocity_sensor_in_sea_water",
         "units": "counts",
-        "sensor_type": "adcp",
         "long_name": "ADCP echo intensity beam 3",
         "sdn_parameter_urn": "SDN:P01::TNIHCE03",
         "sdn_parameter_name": "Echo intensity from the water body by moored acoustic doppler current profiler (ADCP) beam 3",
@@ -128,7 +325,6 @@
     "TNIHCE04": {
         "standard_name": "signal_intensity_from_multibeam_acoustic_doppler_velocity_sensor_in_sea_water",
         "units": "counts",
-        "sensor_type": "adcp",
         "long_name": "ADCP echo intensity beam 4",
         "sdn_parameter_urn": "SDN:P01::TNIHCE04",
         "sdn_parameter_name": "Echo intensity from the water body by moored acoustic doppler current profiler (ADCP) beam 4",
@@ -139,7 +335,6 @@
     "CMAGZZ01": {
         "standard_name": "beam_consistency_indicator_from_multibeam_acoustic_doppler_velocity_profiler_in_sea_water",
         "units": "counts",
-        "sensor_type": "adcp",
         "long_name": "ADCP correlation magnitude beam 1",
         "sdn_parameter_urn": "SDN:P01::CMAGZZ01",
         "sdn_parameter_name": "Correlation magnitude of acoustic signal returns from the water body by moored acoustic doppler current profiler (ADCP) beam 1",
@@ -148,7 +343,6 @@
     "CMAGZZ02": {
         "standard_name": "beam_consistency_indicator_from_multibeam_acoustic_doppler_velocity_profiler_in_sea_water",
         "units": "counts",
-        "sensor_type": "adcp",
         "long_name": "ADCP correlation magnitude beam 2",
         "sdn_parameter_urn": "SDN:P01::CMAGZZ02",
         "sdn_parameter_name": "Correlation magnitude of acoustic signal returns from the water body by moored acoustic doppler current profiler (ADCP) beam 2",
@@ -157,7 +351,6 @@
     "CMAGZZ03": {
         "standard_name": "beam_consistency_indicator_from_multibeam_acoustic_doppler_velocity_profiler_in_sea_water",
         "units": "counts",
-        "sensor_type": "adcp",
         "long_name": "ADCP correlation magnitude beam 3",
         "sdn_parameter_urn": "SDN:P01::CMAGZZ03",
         "sdn_parameter_name": "Correlation magnitude of acoustic signal returns from the water body by moored acoustic doppler current profiler (ADCP) beam 3",
@@ -166,7 +359,6 @@
     "CMAGZZ04": {
         "standard_name": "beam_consistency_indicator_from_multibeam_acoustic_doppler_velocity_profiler_in_sea_water",
         "units": "counts",
-        "sensor_type": "adcp",
         "long_name": "ADCP correlation magnitude beam 4",
         "sdn_parameter_urn": "SDN:P01::CMAGZZ04",
         "sdn_parameter_name": "Correlation magnitude of acoustic signal returns from the water body by moored acoustic doppler current profiler (ADCP) beam 4",
@@ -175,7 +367,6 @@
     "PCGDAP00": {
         "standard_name": "proportion_of_acceptable_signal_returns_from_acoustic_instrument_in_sea_water",
         "units": "percent",
-        "sensor_type": "adcp",
         "long_name": "ADCP percent good beam 1",
         "sdn_parameter_urn": "SDN:P01::PCGDAP00",
         "sdn_parameter_name": "Acceptable proportion of signal returns by moored acoustic doppler current profiler (ADCP) beam 1",
@@ -186,7 +377,6 @@
     "PCGDAP02": {
         "standard_name": "proportion_of_acceptable_signal_returns_from_acoustic_instrument_in_sea_water",
         "units": "percent",
-        "sensor_type": "adcp",
         "long_name": "ADCP percent good beam 2",
         "sdn_parameter_urn": "SDN:P01::PCGDAP02",
         "sdn_parameter_name": "Acceptable proportion of signal returns by moored acoustic doppler current profiler (ADCP) beam 2",
@@ -197,7 +387,6 @@
     "PCGDAP03": {
         "standard_name": "proportion_of_acceptable_signal_returns_from_acoustic_instrument_in_sea_water",
         "units": "percent",
-        "sensor_type": "adcp",
         "long_name": "ADCP percent good beam 3",
         "sdn_parameter_urn": "SDN:P01::PCGDAP03",
         "sdn_parameter_name": "Acceptable proportion of signal returns by moored acoustic doppler current profiler (ADCP) beam 3",
@@ -208,7 +397,6 @@
     "PCGDAP04": {
         "standard_name": "proportion_of_acceptable_signal_returns_from_acoustic_instrument_in_sea_water",
         "units": "percent",
-        "sensor_type": "adcp",
         "long_name": "ADCP percent good beam 4",
         "sdn_parameter_urn": "SDN:P01::PCGDAP04",
         "sdn_parameter_name": "Acceptable proportion of signal returns by moored acoustic doppler current profiler (ADCP) beam 4",
@@ -219,7 +407,6 @@
     "PCGDAP01": {
         "standard_name": "proportion_of_acceptable_signal_returns_from_acoustic_instrument_in_sea_water",
         "units": "percent",
-        "sensor_type": "adcp",
         "long_name": "ADCP percent good of 4 beams solution",
         "sdn_parameter_urn": "SDN:P01::PCGDA00",
         "sdn_parameter_name": "Acceptable proportion of signal returns by moored acoustic doppler current profiler (ADCP)",
@@ -228,8 +415,7 @@
     },
     "LRZUVP01": {
         "standard_name": "upward_sea_water_velocity",
-        "units": "m s-1",
-        "sensor_type": "adcp",
+        "units": "m/s",
         "long_name": "upward sea water velocity by vertical beam",
         "sdn_parameter_urn": "SDN:P01::LRZUVP01",
         "sdn_parameter_name": "upward_sea_water_velocity_by_vertical_beam",
@@ -239,7 +425,6 @@
     "TNIHCE05": {
         "standard_name": "signal_intensity_from_multibeam_acoustic_doppler_velocity_sensor_in_sea_water",
         "units": "counts",
-        "sensor_type": "adcp",
         "long_name": "ADCP echo intensity beam 5",
         "sdn_parameter_urn": "SDN:P01::TNIHCE05",
         "sdn_parameter_name": "Echo intensity from the water body by moored acoustic doppler current profiler (ADCP) vertical beam",
@@ -249,7 +434,6 @@
     "CMAGZZ05": {
         "standard_name": "beam_consistency_indicator_from_multibeam_acoustic_doppler_velocity_profiler_in_sea_water",
         "units": "counts",
-        "sensor_type": "adcp",
         "long_name": "ADCP correlation magnitude beam 5",
         "sdn_parameter_urn": "SDN:P01::CMAGZZ05",
         "sdn_parameter_name": "Correlation magnitude of acoustic signal returns from the water body by moored acoustic doppler current profiler (ADCP) vertical beam",
@@ -259,7 +443,6 @@
     "PCGDAP05": {
         "standard_name": "proportion_of_acceptable_signal_returns_from_acoustic_instrument_in_sea_water",
         "units": "percent",
-        "sensor_type": "adcp",
         "long_name": "ADCP percent good beam 5",
         "sdn_parameter_urn": "SDN:P01::PCGDAP05",
         "sdn_parameter_name": "Acceptable proportion of signal returns by moored acoustic doppler current profiler (ADCP) vertical beam",
@@ -286,25 +469,25 @@
         "sdn_uom_name": "Degrees east",
         "legacy_GF3_code": "SDN:GF3::lon"
     },
-    "PTCHGP01": {
-        "standard_name": "platform_pitch",
-        "units": "degree",
-        "long_name": "pitch",
-        "sdn_parameter_urn": "SDN:P01::PTCHGP01",
-        "sdn_parameter_name": "Orientation (pitch) of measurement platform by inclinometer",
-        "sdn_uom_urn": "SDN:P06::UAAA",
-        "sdn_uom_name": "Degrees",
-        "legacy_GF3_code": "SDN:GF3::PTCH"
-    },
     "HEADCM01": {
         "standard_name": "platform_orientation",
         "units": "degree",
         "long_name": "heading",
         "sdn_parameter_urn": "SDN:P01::HEADCM01",
         "sdn_parameter_name": "Orientation (horizontal relative to true north) of measurement device {heading}",
+        "sdn_uom_urn": "SDN:P06::UABB",
+        "sdn_uom_name": "Degrees True",
+        "legacy_GF3_code": "SDN:GF3::HEAD"
+    },
+    "PTCHGP01": {
+        "standard_name": "platform_pitch",
+        "units": "degree_true",
+        "long_name": "pitch",
+        "sdn_parameter_urn": "SDN:P01::PTCHGP01",
+        "sdn_parameter_name": "Orientation (pitch) of measurement platform by inclinometer",
         "sdn_uom_urn": "SDN:P06::UAAA",
         "sdn_uom_name": "Degrees",
-        "legacy_GF3_code": "SDN:GF3::HEAD"
+        "legacy_GF3_code": "SDN:GF3::PTCH"
     },
     "ROLLGP01": {
         "standard_name": "platform_roll",
@@ -316,9 +499,25 @@
         "sdn_uom_name": "Degrees",
         "legacy_GF3_code": "SDN:GF3::ROLL"
     },
+    "PTCHSD01": {
+        "units": "degree_true",
+        "long_name": "pitch standard deviation",
+        "sdn_parameter_urn": "SDN:P01::PTCHSD01",
+        "sdn_parameter_name": "Orientation standard deviation (pitch) of measurement platform by inclinometer",
+        "sdn_uom_urn": "SDN:P06::UAAA",
+        "sdn_uom_name": "Degrees"
+    },
+    "ROLLSD01": {
+        "units": "degree",
+        "long_name": "roll standard deviation",
+        "sdn_parameter_urn": "SDN:P01::ROLLSD01",
+        "sdn_parameter_name": "Orientation standard deviation (roll angle) of measurement platform by inclinometer",
+        "sdn_uom_urn": "SDN:P06::UAAA",
+        "sdn_uom_name": "Degrees"
+    },
     "SVELCV01": {
         "standard_name": "speed of sound in sea water",
-        "units": "m s-1",
+        "units": "m/s",
         "long_name": "speed of sound",
         "sdn_parameter_urn": "SDN:P01::SVELCV01",
         "sdn_parameter_name": "Sound velocity in the water body by computation from temperature and salinity by unspecified algorithm",
@@ -354,10 +553,9 @@
         "standard_name": "depth",
         "positive": "down",
         "units": "m",
-        "sensor_type": "adcp",
         "long_name": "bin depth below surface",
         "sdn_parameter_urn": "SDN:P01::PPSAADCP",
-        "sdn_parameter_name": "Depth below surface of the water body by acoustic doppler current profiler (ADCP) and computation from traveltime averaged from all operational beams and unknown sound velocity profile",
+        "sdn_parameter_name": "Depth below surface of the water body by acoustic doppler current profiler (ADCP) and computation from travel time averaged from all operational beams and unknown sound velocity profile",
         "sdn_uom_urn": "SDN:P06::ULAA",
         "sdn_uom_name": "Metres",
         "legacy_GF3_code": "SDN:GF3::DEPH"
@@ -373,7 +571,7 @@
         "legacy_GF3_code": "SDN:GF3::PRES"
     },
     "APEWGP01": {
-        "units": "m s-1",
+        "units": "m/s",
         "long_name": "eastward velocity of the measurement platform",
         "sdn_parameter_urn": "SDN:P01::APEWGP01",
         "sdn_parameter_name": "Eastward velocity of measurement platform relative to ground surface by unspecified GPS system",
@@ -381,12 +579,44 @@
         "sdn_uom_name": "Metres per second"
     },
     "APNSGP01": {
-        "units": "m s-1",
+        "units": "m/s",
         "long_name": "northward velocity of the measurement platform",
         "sdn_parameter_urn": "SDN:P01::APNSGP01",
         "sdn_parameter_name": "Northward velocity of measurement platform relative to ground surface by unspecified GPS system",
         "sdn_uom_urn": "SDN:P06::UVAA",
         "sdn_uom_name": "Metres per second"
+    },
+    "APEWZZ01": {
+        "units": "m/s",
+        "long_name": "eastward velocity of the measurement platform",
+        "sdn_parameter_urn": "SDN:P01::APEWZZ01",
+        "sdn_parameter_name": "Eastward velocity of measurement platform relative to ground surface",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "APNSZZ01": {
+        "units": "m/s",
+        "long_name": "northward velocity of the measurement platform",
+        "sdn_parameter_urn": "SDN:P01::APNSZZ01",
+        "sdn_parameter_name": "Northward velocity of measurement platform relative to ground surface",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "APSAZZ01": {
+        "units": "m/s",
+        "long_name": "Speed over ground",
+        "sdn_parameter_urn": "SDN:P01::APSAZZ01",
+        "sdn_parameter_name": "Speed of measurement platform relative to ground surface {speed over ground}",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
+    },
+    "APDAZZ01": {
+        "units": "degree_true",
+        "long_name": "Course made good",
+        "sdn_parameter_urn": "SDN:P01::APDAZZ01",
+        "sdn_parameter_name": "Direction of motion of measurement platform relative to ground surface {course made good}",
+        "sdn_uom_urn": "SDN:P06::UABB",
+        "sdn_uom_name": "Degrees True"
     },
     "ADEPZZ01": {
         "standard_name": "depth",
@@ -409,38 +639,36 @@
         "legacy_GF3_code": "SDN:GF3::N/A"
     },
     "APNSBT01": {
-        "units": "m s-1",
-        "sensor_type": "adcp",
-        "long_name": "northward velocity of the measurment platform by bottom tracking",
+        "units": "m/s",
+        "long_name": "northward velocity of the measurement platform by bottom tracking",
         "sdn_parameter_urn": "SDN:P01::",
         "sdn_parameter_name": "Northward velocity of measurement platform relative to ground surface by ADCP bottom tracking.",
         "sdn_uom_urn": "SDN:P06::UVAA",
         "sdn_uom_name": "Metres per second"
     },
     "APEWBT01": {
-        "units": "m s-1",
-        "sensor_type": "adcp",
-        "long_name": "eastward velocity of the measurment platform by bottom tracking",
+        "units": "m/s",
+        "long_name": "eastward velocity of the measurement platform by bottom tracking",
         "sdn_parameter_urn": "SDN:P01::APEWBT01",
         "sdn_parameter_name": "Eastward velocity of measurement platform relative to ground surface by ADCP bottom tracking.",
         "sdn_uom_urn": "SDN:P06::UVAA",
         "sdn_uom_name": "Metres per second"
     },
     "APZABT01": {
-        "units": "m s-1",
-        "sensor_type": "adcp",
-        "long_name": "upward velocity of the measurment platform by bottom tracking",
+        "units": "m/s",
+        "long_name": "upward velocity of the measurement platform by bottom tracking",
         "sdn_parameter_urn": "SDN:P01::APZABT01",
         "sdn_parameter_name": "Upward velocity of measurement platform by ADCP bottom tracking.",
         "sdn_uom_urn": "SDN:P06::UVAA",
         "sdn_uom_name": "Metres per second"
     },
     "APERBT01": {
-        "units": "m s-1",
-        "sensor_type": "adcp",
-        "long_name": "error velocity of the measurment platform by bottom tracking",
+        "units": "m/s",
+        "long_name": "error velocity of the measurement platform by bottom tracking",
         "sdn_parameter_urn": "SDN:P01::APERBT01",
-        "sdn_parameter_name": "Error velocity of measurement platform relative to ground surface by ADCP bottom tracking."
+        "sdn_parameter_name": "Error velocity of measurement platform relative to ground surface by ADCP bottom tracking.",
+        "sdn_uom_urn": "SDN:P06::UVAA",
+        "sdn_uom_name": "Metres per second"
     },
     "BATHDPTH": {
         "units": "m",
@@ -449,5 +677,263 @@
         "sdn_parameter_name": "Sea-floor depth (below mean sea level) {bathymetric depth}",
         "sdn_uom_urn": "SDN:P06::ULAA",
         "sdn_uom_name": "Metres"
+    },
+    "EWSBZZ01": {
+        "units": "m/s",
+        "long_name": "Wind speed",
+        "sdn_parameter_urn": "SDN:P01::EWSBZZ01",
+        "sdn_parameter_name": "Speed of wind {wind speed} in the atmosphere",
+        "sdn_uom_urn": "SDN:P06:UVAA",
+        "sdn_uom_name": "Metres per second",
+        "legacy_GF3_code": "WSPD"
+    },
+    "EWDAZZ01": {
+        "units": "degree_true",
+        "long_name": "Wind direction (from)",
+        "sdn_parameter_urn": "SDN:P01::EWDAZZ01",
+        "sdn_parameter_name": "Direction (from) of wind relative to True North {wind direction} in the atmosphere",
+        "sdn_uom_urn": "SDN:P06:UABB",
+        "sdn_uom_name": "Degrees True",
+        "legacy_GF3_code": "WDIR"
+    },
+    "EGTSZZ01": {
+        "units": "m/s",
+        "long_name": "Wind gust speed",
+        "sdn_parameter_urn": "SDN:P01::EGTSZZ01",
+        "sdn_parameter_name": "Speed of wind (gust) {wind speed} in the atmosphere",
+        "sdn_uom_urn": "SDN:P06:UVAA",
+        "sdn_uom_name": "Metres per second",
+        "legacy_GF3_code": "GSPD"
+    },
+    "EGTDZZ01": {
+        "units": "degree_true",
+        "long_name": "Wind gust direction (from)",
+        "sdn_parameter_urn": "SDN:P01::EGTDZZ01",
+        "sdn_parameter_name": "Direction (from) of wind (gust) relative to True North {wind direction} in the atmosphere",
+        "sdn_uom_urn": "SDN:P06:UABB",
+        "sdn_uom_name": "Degrees True",
+        "legacy_GF3_code": "GDIR"
+    },
+    "EWSBSS01": {
+        "units": "m/s",
+        "long_name": "Wind speed",
+        "sdn_parameter_urn": "SDN:P01::EWSBSS01",
+        "sdn_parameter_name": "Speed of wind {wind speed} in the atmosphere by in-situ anemometer",
+        "sdn_uom_urn": "SDN:P06:UVAA",
+        "sdn_uom_name": "Metres per second",
+        "legacy_GF3_code": "WSPD"
+    },
+    "EWDASS01":{
+        "units": "degree_true",
+        "long_name": "Wind direction (from)",
+        "sdn_parameter_urn": "SDN:P01::EWDASS01",
+        "sdn_parameter_name": "Direction (from) of wind relative to True North {wind direction} in the atmosphere by in-situ anemometer",
+        "sdn_uom_urn": "SDN:P06:UABB",
+        "sdn_uom_name": "Degrees True",
+        "legacy_GF3_code": "WDIR"
+    },
+    "EGTSSS01": {
+        "units": "m/s",
+        "long_name": "Wind gust speed",
+        "sdn_parameter_urn": "SDN:P01::EGTSSS01",
+        "sdn_parameter_name": "Speed of wind (gust) {wind speed} in the atmosphere by in-situ anemometer",
+        "sdn_uom_urn": "SDN:P06:UVAA",
+        "sdn_uom_name": "Metres per second",
+        "legacy_GF3_code": "GSPD"
+    },
+    "EGTDSS01": {
+        "units": "degree_true",
+        "long_name": "Wind gust direction (from)",
+        "sdn_parameter_urn": "SDN:P01::EGTDSS01",
+        "sdn_parameter_name": "Direction (from) of wind (gust) relative to True North {wind direction} in the atmosphere by in-situ anemometer",
+        "sdn_uom_urn": "SDN:P06:UABB",
+        "sdn_uom_name": "Degrees True",
+        "legacy_GF3_code": "GDIR"
+    },
+    "CTMPZZ01": {
+        "units": "degree_C",
+        "long_name": "Temperature of the atmosphere",
+        "sdn_parameter_urn": "SDN:P01::CTMPZZ01",
+        "sdn_parameter_name": "Temperature of the atmosphere",
+        "sdn_uom_urn": "SDN:P06::UPAA",
+        "sdn_uom_name": "Celsius degree",
+        "legacy_GF3_code": "DRYT"
+    },
+    "CRELZZ01": {
+        "units": "percent",
+        "long_name": "Relative humidity of the atmosphere",
+        "sdn_parameter_urn": "SDN:P01::CRELZZ01",
+        "sdn_parameter_name": "Relative humidity of the atmosphere",
+        "sdn_uom_urn": "SDN:P06:UPCT",
+        "sdn_uom_name": "Percent",
+        "legacy_GF3_code": "RELH"
+    },
+    "CAPHZZ01": {
+        "units": "mbar",
+        "long_name": "atmospheric_pressure",
+        "sdn_parameter_urn": "SDN:P01::CAPHZZ01",
+        "sdn_parameter_name": "Pressure (measured variable) exerted by the atmosphere",
+        "sdn_uom_urn": "SDN:P06:UPBB",
+        "sdn_uom_name": "Millibars",
+        "legacy_GF3_code": "ATMP"
+    },
+    "CNDCZZ01": {
+        "units": "S/m",
+        "long_name": "electrical_conductivity",
+        "sdn_parameter_urn": "SDN:P01::CNDCZZ01",
+        "sdn_parameter_name": "Electrical conductivity of the water body",
+        "sdn_uom_urn": "SDN:P06:UECA",
+        "sdn_uom_name": "Siemens per metre",
+        "legacy_GF3_code": "CNDC"
+    },
+    "PSLTZZ01": {
+        "units": "PSU",
+        "long_name": "Practical salinity of the water body",
+        "sdn_parameter_urn": "SDN:P01::PSLTZZ01",
+        "sdn_parameter_name": "Practical salinity of the water body",
+        "sdn_uom_urn": "SDN:P06:UUUU",
+        "sdn_uom_name": "Dimensionless",
+        "legacy_GF3_code": "PSAL"
+    },
+    "SIGTEQ01": {
+        "units": "kg/m**3",
+        "long_name": "sigma_theta",
+        "sdn_parameter_urn": "SDN:P01::SIGTEQ01",
+        "sdn_parameter_name": "Sigma-theta of the water body by computation from salinity and potential temperature using UNESCO algorithm",
+        "sdn_uom_urn": "SDN:P06:UKMC",
+        "sdn_uom_name": "Kilograms per cubic metre",
+        "legacy_GF3_code": "DENS"
+    },
+
+    "PFDPAR01": {
+        "units": "umol/m**2/s",
+        "long_name": "Photosynthetically Active Radiation",
+        "sdn_parameter_urn": "SDN:P01::PFDPAR01",
+        "sdn_parameter_name": "Irradiance as photons of electromagnetic radiation (PAR wavelengths)",
+        "sdn_uom_urn": "SDN:P06:UM2S",
+        "sdn_uom_name": "Micromoles per square metre per second"
+    },
+    "PHXXZZXX": {
+        "units": "NBS_scale",
+        "long_name": "pH_NBS_scale",
+        "sdn_parameter_urn": "SDN:P01::PHXXZZXX",
+        "sdn_parameter_name": "pH (unspecified scale) of the water body",
+        "sdn_uom_urn": "SDN:P06:UUPH",
+        "sdn_uom_name": "pH units",
+        "legacy_GF3_code": "PHPH"
+    },
+    "CCOMD002": {
+        "units": "ppb",
+        "long_name": "fluorescent coloured dissolved organic matter",
+        "sdn_parameter_urn": "SDN:P01::CCOMD002",
+        "sdn_parameter_name": "Concentration of coloured dissolved organic matter {CDOM Gelbstoff} per unit volume of the water body [dissolved plus reactive particulate phase] by in-situ WET Labs FDOM ECO fluorometer",
+        "sdn_uom_urn": "SDN:P06:UPPB",
+        "sdn_uom_name": "Parts per billion"
+    },
+    "CPHLPR01": {
+        "units": "mg/m**3",
+        "long_name": "Chlorophyll-a concentration",
+        "sdn_parameter_urn": "SDN:P01::CPHLPR01",
+        "sdn_parameter_name": "Concentration of chlorophyll-a {chl-a CAS 479-61-8} per unit volume of the water body [particulate >unknown phase] by in-situ chlorophyll fluorometer",
+        "sdn_uom_urn": "SDN:P06:UMMC",
+        "sdn_uom_name": "Milligrams per cubic metre"
+    },
+    "ABSP700A": {
+        "units": "/m",
+        "long_name": "absorbance",
+        "sdn_parameter_urn": "SDN:P01::ABSP700A",
+        "sdn_parameter_name": "Absorbance of electromagnetic radiation (700nm wavelength) {light absorbance} by the water body [dissolved plus reactive particulate phase] by spectrophotometry",
+        "sdn_uom_urn": "SDN:P06:UPRM",
+        "sdn_uom_name": "per metre"
+    },
+    "FLUOZZZZ": {
+        "units": "dimensionless",
+        "long_name": "fluorescence",
+        "sdn_parameter_urn": "SDN:P01::FLUOZZZZ",
+        "sdn_parameter_name": "Fluorescence of the water body",
+        "sdn_uom_urn": "SDN:P06:UUUU",
+        "sdn_uom_name": "Dimensionless",
+        "legacy_GF3_code": "FLOR"
+    },
+    "DOXYUZ01": {
+        "standard_name": "mole_concentration_of_dissolved_molecular_oxygen_in_sea_water",
+        "units": "umol/L",
+        "long_name": "Oxygen concentration with no calibration against sample data.",
+        "sdn_parameter_urn": "SDN:P01::DOXYUZ0",
+        "sdn_parameter_name": "Concentration of oxygen {O2 CAS 7782-44-7} per unit volume of the water body [dissolved plus reactive particulate phase] by in-situ sensor and no calibration against sample data",
+        "sdn_uom_urn": "SDN:P06::UPOX",
+        "sdn_uom_name": "Micromoles per litre",
+        "legacy_GF3_code": "DOXY"
+    },
+    "DOXYCZ01": {
+        "standard_name": "mole_concentration_of_dissolved_molecular_oxygen_in_sea_water",
+        "units": "umol/L",
+        "long_name": "Oxygen concentration calibrated against sample data.",
+        "sdn_parameter_urn": "SDN:P01::DOXYCZ01",
+        "sdn_parameter_name": "Concentration of oxygen {O2 CAS 7782-44-7} per unit volume of the water body [dissolved plus reactive particulate phase] by in-situ sensor and calibration against sample data",
+        "sdn_uom_urn": "SDN:P06::UPOX",
+        "sdn_uom_name": "Micromoles per litre",
+        "legacy_GF3_code": "DOXY"
+    },
+    "ACO2XXXX": {
+        "units": "uatm",
+        "long_name": "partial_pressure_of_carbon_dioxide_in_the_atmosphere",
+        "sdn_parameter_urn": "SDN:P01::ACO2XXXX",
+        "sdn_parameter_name": "Partial pressure of carbon dioxide {CO2 CAS 124-38-9} {pCO2} in the atmosphere",
+        "sdn_uom_urn": "SDN:P06:UATM",
+        "sdn_uom_name": "Microatmospheres",
+        "legacy_GF3_code": "ACO2"
+    },
+    "PCO2XXXX": {
+        "units": "uatm",
+        "long_name": "partial_pressure_of_carbon_dioxide_in_the_water_body",
+        "sdn_parameter_urn": "SDN:P01::PCO2XXXX",
+        "sdn_parameter_name": "Partial pressure of carbon dioxide {CO2 CAS 124-38-9} {pCO2} in the water body",
+        "sdn_uom_urn": "SDN:P06:UATM",
+        "sdn_uom_name": "Microatmospheres",
+        "legacy_GF3_code": "PCO2"
+    },
+    "GAVHZZ01": {
+        "units": "m",
+        "long_name": "wave_mean_height",
+        "sdn_parameter_urn": "SDN:P01::GAVHZZ01",
+        "sdn_parameter_name": "Wave height mean of waves (highest one third) on the water body",
+        "sdn_uom_urn": "SDN:P06:ULAA",
+        "sdn_uom_name": "Metres",
+        "legacy_GF3_code": "VRMS"
+    },
+    "GCMXZZ01": {
+        "units": "m",
+        "long_name": "wave_max_height",
+        "sdn_parameter_urn": "SDN:P01::GCMXZZ01",
+        "sdn_parameter_name": "Wave height maximum of waves on the water body",
+        "sdn_uom_urn": "SDN:P06:ULAA",
+        "sdn_uom_name": "Metres",
+        "legacy_GF3_code": "VMXL"
+    },
+    "GTAMZZ01": {
+        "units": "s",
+        "long_name": "wave_mean_period",
+        "sdn_parameter_urn": "SDN:P01::GTAMZZ01",
+        "sdn_parameter_name": "Period mean of waves on the water body",
+        "sdn_uom_urn": "SDN:P06:UTBB",
+        "sdn_uom_name": "Seconds",
+        "legacy_GF3_code": "VTCA"
+    },
+    "GWDRWW01": {
+        "units": "degree",
+        "long_name": "wave_mean_direction",
+        "sdn_parameter_urn": "SDN:P01::GWDRWW01",
+        "sdn_parameter_name": "Direction (from) of waves (wind sea) on the water body",
+        "sdn_uom_urn": "SDN:P06:UABB",
+        "sdn_uom_name": "Degrees True"
+    },
+    "NTRZZZXX": {
+        "units": "umol/L",
+        "long_name": "nitrate",
+        "sdn_parameter_urn": "SDN:P01::NTRZZZXX",
+        "sdn_parameter_name": "Concentration of nitrate+nitrite {NO3+NO2} per unit volume of the water body [unknown phase]",
+        "sdn_uom_urn": "SDN:P06:UPOX",
+        "sdn_uom_name": "Micromoles per litre"
     }
 }

@@ -11,6 +11,7 @@ compute_navigation:
     average window could do the trick.
 """
 import sys
+
 import typing as tp
 import warnings
 from pathlib import Path
@@ -20,22 +21,34 @@ import numpy as np
 import pynmea2
 import xarray as xr
 import matplotlib.pyplot as plt
-from magtogoek.tools import get_gps_bearing, vincenty
+
+from magtogoek import logger as l
+from magtogoek.exceptions import MagtogoekExit
+from magtogoek.sci_tools import north_polar2cartesian, vincenty, get_gps_bearing
 from magtogoek.utils import get_files_from_expression
 
 FILE_FORMATS = (".log", ".gpx", ".nc")
-NAVIGATION_VARIABLES_NAME = ("lon", "lat", "time",'u_ship', 'v_ship')
-VARIABLE_NAME_MAPPING = dict(
-    time=("Time", "TIME", "T", "t"),
-    lon=("LON", "Lon", "longitude", "LONGITUDE", "Longitude", "X", "x"),
-    lat=("LAT", "Lat", "latitude", "LATITUDE", "Latitude", "Y", "y"),
-    u_ship=(),
-    v_ship=(),
-)
+
+#NAVIGATION_VARIABLES_NAME = ("lon", "lat", "time", 'u_ship', 'v_ship', 'heading', 'roll', 'pitch')
+
+VARIABLE_NAME_MAPPING = {
+    'time': ("Time", "TIME", "T", "t"),
+    'lon': ("LON", "Lon", "longitude", "LONGITUDE", "Longitude", "X", "x"),
+    'lat': ("LAT", "Lat", "latitude", "LATITUDE", "Latitude", "Y", "y"),
+    'u_ship': (),
+    'v_ship': (),
+    'heading': (),
+    'roll': (),
+    'pitch':()
+}
 
 
 def load_navigation(filenames):
     """Load gps data from  `nmea`, `gpx` or `netcdf` file format.
+
+    For netcdf files, additional data can also be loaded:
+        "heading", "pitch" and "roll". FIXME NOT TESTED
+
     Returns a xarray.Dataset with the loaded data.
     """
 
@@ -58,7 +71,7 @@ def load_navigation(filenames):
 
         if ext == ".nc":
             _dataset = xr.open_dataset(filename)
-            _dataset = _check_variables_names(_dataset)
+            _dataset = _locate_variables(_dataset)
         elif ext == ".gpx":
             _dataset = _load_gps(filename, file_type="gpx")
         elif ext == ".log":
@@ -70,14 +83,25 @@ def load_navigation(filenames):
             datasets.append(_dataset)
 
     if len(datasets) > 0:
-        flags = {'time_flag': False, 'lonlat_flag': False, 'uv_ship_flag': False}
-        for key in flags.keys():
-            flags[key] = all([ds.attrs[key] for ds in datasets])
         dataset = xr.merge(datasets)
-        dataset.attrs.update(flags)
         return dataset
     else:
         return None
+
+
+def _locate_variables(dataset: xr.Dataset):
+    """Locate the needed variables in the dataset.
+
+    Converts variables name if needed.
+
+    See the global variable `VARIABLE_NAME_MAPPING`.
+    """
+    for var, var_names in VARIABLE_NAME_MAPPING.items():
+        if var not in dataset:
+            for name in var_names:
+                if name in dataset:
+                    dataset = dataset.rename({name: var})
+    return dataset
 
 
 def _load_gps(filename: str, file_type: str) -> xr.Dataset:
@@ -87,8 +111,7 @@ def _load_gps(filename: str, file_type: str) -> xr.Dataset:
 
     dataset = xr.Dataset(
         {"lon": (["time"], gps_data["lon"]), "lat": (["time"], gps_data["lat"])},
-        coords={"time": gps_data["time"]},
-        attrs={'time_flag': True, 'lonlat_flag': True, 'uv_ship_flag': False},
+        coords={"time": gps_data["time"]}
     )
     return dataset.sortby("time")
 
@@ -132,7 +155,7 @@ def compute_navigation(
 ):
     """Compute the `bearing`, `speed`, `u_ship` and `v_ship` from gps data in nmea text format or gpx xml format.
 
-    Returns an xarray.dataset object with the compute data and gps data.
+    Returns a xarray.Dataset object with the compute data and gps data.
 
     Parameters
     ----------
@@ -149,23 +172,24 @@ def compute_navigation(
     """
     filenames = get_files_from_expression(filenames)
     print('Loading files ...', end='\r')
+
     dataset = load_navigation(filenames)
     if dataset is None:
-        print('Could not load navigation data from file(s).')
-        'Loading files ... [Error]'
-    elif dataset.attrs['time_flag'] is False:
-        'Loading files ... [Error]'
-        print(f"`time` in the coordinates. Valid time name {VARIABLE_NAME_MAPPING['time']}")
-        sys.exit()
-    elif dataset.attrs['lonlat_flag'] is False:
         print('Loading files ... [Error]')
-        print(f"Either `lon` and/or `lat` variable not found the dataset. Valid `lon` name {VARIABLE_NAME_MAPPING['lon']}, Valid `lat` name {VARIABLE_NAME_MAPPING['lon']}")
-        sys.exit()
-    else:
-        print('Loading files ... [Done]')
+        raise MagtogoekExit('Could not load navigation data from file(s).')
+    elif 'time' not in dataset:
+        print('Loading files ... [Error]')
+        raise MagtogoekExit(f"`time` in the coordinates. Valid time name {VARIABLE_NAME_MAPPING['time']}")
+    elif 'lon' not in dataset or 'lat' not in dataset:
+        print('Loading files ... [Error]')
+        raise MagtogoekExit(f"Either `lon` and/or `lat` variable not found the dataset."
+                            f" Valid `lon` name {VARIABLE_NAME_MAPPING['lon']}, Valid `lat` name {VARIABLE_NAME_MAPPING['lon']}")
+
+    print('Loading files ... [Done]')
 
     print('Computing navigation ...', end='\r')
-    dataset = _compute_navigation(dataset, window=window)
+    compute_speed_and_course(dataset=dataset, window=window)
+    compute_uv_ship(dataset=dataset)
     print('Computing navigation ... [Done]')
 
     dataset.attrs["input_files"] = filenames
@@ -185,49 +209,49 @@ def compute_navigation(
     return dataset
 
 
-def _compute_navigation(
-    dataset: xr.Dataset, window: tp.Union[int, None] = None,
-) -> xr.Dataset:
-    """compute bearing, speed, u_ship and v_ship
+def compute_speed_and_course(dataset: xr.Dataset, window: int = None):
+    """Compute `speed` and `course` from `lon` and `lat`.
 
-    Computes the distance between each GPS coordinates with Vincenty and
-    WGS84 and speed = distance / time_delta.
+    Add `speed` and `course` variables to dataset.
 
     Parameters
     ----------
     window :
         Size of the centered averaging window.
     """
-    centered_time, course, speed = _compute_speed_and_course(dataset.time, dataset.lon.values, dataset.lat.values)
-
-    u_ship = speed * np.sin(np.deg2rad(course))
-    v_ship = speed * np.cos(np.deg2rad(course))
+    centered_time, course, speed = speed_course_from_lon_lat(dataset.time, dataset.lon.values, dataset.lat.values)
 
     nav_dataset = xr.Dataset(
         {
             "course": (["time"], course),
-            "speed": (["time"], speed),
-            "u_ship": (["time"], u_ship),
-            "v_ship": (["time"], v_ship),
+            "speed": (["time"], speed)
         },
         coords={"time": centered_time},
-        attrs={'history': []}
     )
 
     if window is not None:
         window = int(window)
         nav_dataset = nav_dataset.rolling(time=window, center=True).mean()
-        nav_dataset.attrs['history'].append(f'A rolling average of length {window} was applied to the data.')
 
     nav_dataset = nav_dataset.interp(time=dataset.time)
 
-    dataset = xr.merge((nav_dataset, dataset), compat='override')
-    dataset.attrs.update({'uv_ship_flag': True})
-
-    return dataset
+    dataset['course'] = np.round(nav_dataset['course'], 3) # mm precision
+    dataset['speed'] = np.round(nav_dataset['speed'], 3) # mm precision
 
 
-def _compute_speed_and_course(time: tp.Union[list, np.ndarray],
+def compute_uv_ship(dataset: xr.Dataset):
+    """Add `u_ship` and `v_ship` variables to dataset.
+
+    Computes `u_ship` and `v_ship` from `speed` and `course`
+    Value rounded at 3 decimals.
+    Speed should be in m/s given mm/s precision.
+    """
+    u_ship, v_ship = north_polar2cartesian(dataset.speed, dataset.course)
+    dataset["u_ship"] = np.round(u_ship, 3)
+    dataset["v_ship"] = np.round(v_ship, 3)
+
+
+def speed_course_from_lon_lat(time: tp.Union[list, np.ndarray],
                               longitude: tp.Union[list, np.ndarray],
                               latitude: tp.Union[list, np.ndarray]) -> tp.Tuple[np.ndarray, np.ndarray, np.ndarray]:
 
@@ -243,7 +267,7 @@ def _compute_speed_and_course(time: tp.Union[list, np.ndarray],
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", category=RuntimeWarning)
 
-        speed = distances / time_delta.astype("float64")  # meter per seconds
+        speed = np.round(distances / time_delta.astype("float64"), 3)  # meter per seconds  (mm precision)
 
     centered_time = time[:-1] + time_delta / 2
 
@@ -275,36 +299,3 @@ def _plot_navigation(dataset: xr.Dataset):
     plt.subplots_adjust(hspace=0.05)
 
     plt.show()
-
-
-def _check_variables_names(dataset):
-    """Check what variables are int he dataset.
-
-    Converts variables name if needed.
-
-    Return None if:
-     - neither ( (lon and lat) or (u_ship and v_ship)) are not found.
-     - time is not a coordinates.
-    """
-    found_variables = []
-    for var, varnames in VARIABLE_NAME_MAPPING.items():
-        if var in dataset:
-            found_variables.append(var)
-        else:
-            for name in varnames:
-                if name in dataset:
-                    dataset = dataset.rename({name: var})
-                    found_variables.append(var)
-
-    dataset.attrs.update({'time_flag': False, 'lonlat_flag': False, 'uv_ship_flag': False})
-    if 'time' not in dataset.coords:
-        return dataset
-    else:
-        dataset.attrs['time_flag'] = True
-    if all([var in dataset for var in ('lon', 'lat')]):
-        dataset.attrs['lonlat_flag'] = True
-    if all([var in dataset for var in ('u_ship', 'v_ship')]):
-        dataset.attrs['uv_ship_flag'] = True
-
-    return dataset
-

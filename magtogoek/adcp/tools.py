@@ -1,12 +1,12 @@
 """
-Set of functions and objects used for adcp processing
+This module contains adcp related functions to manipulate data.
 """
 import typing as tp
 from datetime import datetime
 
 import numpy as np
 import xarray as xr
-from nptyping import NDArray
+from numpy.typing import NDArray
 from pandas import Timestamp, to_datetime
 
 
@@ -24,7 +24,9 @@ def dday_to_datetime64(dday: np.ndarray, yearbase: int) -> tp.Tuple[NDArray, NDA
     """
     start_time = Timestamp(str(yearbase) + "-01-01")
     time = np.array(
-        to_datetime(dday, unit="D", origin=start_time, utc=True).strftime(
+        # Round to the millisecond first: float decimal days can land a few
+        # microseconds below a whole second, which strftime would truncate.
+        to_datetime(dday, unit="D", origin=start_time, utc=True).round("ms").strftime(
             "%Y-%m-%d %H:%M:%S"
         ),
         dtype="datetime64[s]",

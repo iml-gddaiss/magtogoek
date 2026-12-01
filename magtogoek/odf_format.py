@@ -8,7 +8,7 @@ ODF class method:
 ----------
 read()
 
-save()
+write()
 
 to_dataset()
 
@@ -34,9 +34,9 @@ ODF object structure:
     or .parameter.
     Data are pandas dataframe. ODF.data.
 Writing ODF files.
-    Using .save(filename), the ODF file will be written.
+    Using .write(filename), the ODF file will be written.
     - Headers keys are always printed in upper case.
-    Headers values can be one of: int, float, str, list, tuple, or list(tuple).
+    Header values can be one of: int, float, str, list, tuple, or list(tuple).
       - floats are printed with the number of significant digit specified by the global variable PRECISION.
       - list elements are printed with the same headers key.
       - coefficients, directions and corrections items need to be stored as tuple for the correct formatting
@@ -57,6 +57,8 @@ INDENT = "  "  # double space
 NEWLINE = "\n"  # new line
 PRECISION = 6
 
+DATE_STRING_FILL_VALUE = "17-NOV-1858 00:00:00.00"
+
 REPEATED_HEADERS = [
     "buoy_instrument",
     "general_cal",
@@ -65,10 +67,23 @@ REPEATED_HEADERS = [
     "history",
     "parameter",
 ]
+
 NC_TIME_ENCODING = {
     "units": "seconds since 1970-1-1 00:00:00Z",
     "calendar": "gregorian",
     "_FillValue": None,
+}
+
+ODF_PARAMETERS_TYPES = {
+    "int8": "INT",  # "BYTE",  # -128, 127
+    "int16": "INT",  # SHORT  # -32768, 32767
+    "int32": "INT",
+    "int64": "LONG",
+    "float16": "HALF",
+    "float32": "SING",
+    "float64": "DOUB",
+    "|S1": "SYTM",
+    "datetime64[ns]": "SYTM",
 }
 
 
@@ -218,7 +233,7 @@ class Odf:
     ---------------
     read()
 
-    save()
+    write()
 
     to_dataset()
 
@@ -242,7 +257,7 @@ class Odf:
         or .parameter.
     Data are pandas dataframe. ODF.data.
         Writing ODF files.
-        Using .save(filename), the ODF file will be written.
+        Using .write(filename), the ODF file will be written.
         - Headers keys are always printed in upper case.
         Headers values can be one of: int, float, str, list, tuple, or list(tuple).
         - floats are printed with the number of significant digit specified by the global variable PRECISION.
@@ -373,7 +388,7 @@ class Odf:
                     f,
                     names=parameters_code,
                     decimal=".",
-                    delim_whitespace=True,
+                    sep=r"\s+",
                     quotechar="'",
                 )
             else:
@@ -381,8 +396,8 @@ class Odf:
 
         return self
 
-    def save(self, filename: str = None):
-        """Save file
+    def write(self, filename: str = None):
+        """Write file
 
         Parameters
         ---------_
@@ -780,50 +795,43 @@ def _format_headers(name: str, header: dict) -> str:
     for key, value in header.items():
         if isinstance(value, pd.Timestamp):
             value = odf_time_format(value)
-        if isinstance(value, str):
-            s += INDENT + key.upper() + " = " + f"'{value}'," + NEWLINE
-        elif isinstance(value, (int, np.integer)):
-            s += INDENT + key.upper() + " = " + f"{value}," + NEWLINE
-        elif isinstance(value, (float, np.floating)):
-            s += INDENT + key.upper() + " = " + f"{value:.{PRECISION}f}," + NEWLINE
-        elif isinstance(value, list):
-            parent = INDENT + f"{key.upper()} = "
-            s += _format_list(value, parent)
-        elif isinstance(value, tuple):
-            s += (
-                INDENT
-                + key.upper()
-                + " = "
-                + "".join([f"{v:{12}.{8}f}" for v in value])
-                + ","
-                + NEWLINE
-            )
 
+        prefix = INDENT + key.upper() + " = "
+        if isinstance(value, str):
+            s += prefix + f"'{value}'"
+        elif isinstance(value, (int, np.integer)):
+            s += prefix + f"{value}"
+        elif isinstance(value, (float, np.floating)):
+            if not np.isfinite(value):
+                s += prefix + f"'{NA_REP}'"
+            else:
+                s += prefix + f"{value:.{PRECISION}f}"
+        elif isinstance(value, list):
+            s += _format_list(value, prefix)
+        elif isinstance(value, tuple):
+            s += prefix + "".join([f"{v:{12}.{8}f}" for v in value])
         elif not value:
-            s += INDENT + key.upper() + " = ''" + "," + NEWLINE
+            s += prefix + " = " + "''"
         else:
             print("Could not format", name, key, value, type(value))
+            continue
+
+        s += "," + NEWLINE
 
     return s
 
 
 def _format_list(_list: list, parents: str) -> str:
-    s = ""
     if len(_list) == 0:
-        s += parents + "''," + NEWLINE
-        return s
+        return parents + "''"
     else:
+        rows = []
         for value in _list:
             if isinstance(value, tuple):
-                s += (
-                    parents
-                    + " ".join([f"{v:{12}.{8}f}" for v in value])
-                    + ","
-                    + NEWLINE
-                )
+                rows.append(parents + " ".join([f"{v:{12}.{8}f}" for v in value]))
             else:
-                s += parents + "'" + f"{value}'," + NEWLINE
-        return s
+                rows.append(parents + "'" + f"{value}'")
+        return f",{NEWLINE}".join(rows)
 
 
 def _get_key_and_item(line):
@@ -873,7 +881,7 @@ def odf_time_format(time):
     try:
         odf_time = pd.Timestamp(time).strftime("%d-%b-%Y %H:%M:%S.%f").upper()[:-4]
     except ValueError:
-        odf_time = "17-NOV-1858 00:00:00.00"
+        odf_time = DATE_STRING_FILL_VALUE
     return odf_time
 
 

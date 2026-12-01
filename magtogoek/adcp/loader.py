@@ -7,14 +7,14 @@ based in part  on: https://github.com/jeanlucshaw/adcp2nc/
 
 This script contains functions to read adcp files and load them in xarray.Dataset.
 
-RDI data are read using CODAS Multiread reader from the pycurrents package. The Multiread
-reader supports .000, .ENX, .ENS, .LTA and .STA binary files.
+RDI data are read using the Magtogoek rdi_reader (Teledyne RDI PD0 format), which supports
+.000, .PD0, .ENR, .ENS, .ENX, .LTA and .STA binary files.
 - sonar: 'wh', 'sv', 'os'.
-- Sentinel V encoding is not fully supported by pycurrents.
+- Sentinel V: the 0x7000-0x7004 data types are not decoded.
 
 RTI data re read using Magtogoek rti_reader built from rti_python tools by RoweTech.
 - sonar: 'sw'
-- Rowetech files can also be exporter directly to Teledyne `PD0` formats and read by pycurrents
+- Rowetech files can also be exporter directly to Teledyne `PD0` formats and read by rdi_reader
 using 'sw_pd0' for sonar.
 
 Notes
@@ -28,11 +28,10 @@ file will be processed but a warning will be raised. The cause was not investiga
 
 See Also
 --------
-   * pycurrents.adcp.rdiraw.Multiread
+   * magtogoek.adcp.rdi_reader
    * rti_python
 
 """
-import logging
 import sys
 import typing as tp
 from pathlib import Path
@@ -43,39 +42,26 @@ import xarray as xr
 
 import gsw
 
+import magtogoek.logger as l
+
+from magtogoek.exceptions import MagtogoekExit
+from magtogoek.adcp.rdi_reader import RdiReader, PD0ConfigError, PD0FormatError
 from magtogoek.adcp.rti_reader import RtiReader
-from magtogoek.adcp.rti_reader import l as rti_log
 from magtogoek.adcp.tools import dday_to_datetime64
-from magtogoek.utils import Logger, get_files_from_expression
-from pycurrents.adcp import rdiraw, transform
-from pycurrents.adcp.rdiraw import Bunch, Multiread, rawfile
-
-# This is to prevent pycurrents from printing warnings.
-logging.getLogger(rdiraw.__name__).setLevel("CRITICAL")
-
+from magtogoek.utils import get_files_from_expression, format_filenames_for_print
 RDI_SONAR = ["wh", "sv", "os", "sw_pd0"]
 RTI_SONAR = ["sw"]
 
 VEL_FILL_VALUE = -32768.0
 
-l = Logger(level=0)
-
-
-class FilesFormatError(Exception):
-    pass
-
-
-class InvalidSonarError(Exception):
-    pass
-
 
 def load_adcp_binary(
     filenames: tp.Union[str, tp.List[str]],
     sonar: str,
-    yearbase: int,
+    yearbase: int = None,
     orientation: str = None,
-    leading_index: int = None,
-    trailing_index: int = None,
+    start_trim: int = None,
+    end_trim: int = None,
     sensor_depth: float = None,
     bad_pressure: bool = False,
     start_time: str = None,
@@ -84,7 +70,7 @@ def load_adcp_binary(
 ) -> xr.Dataset:
     """Load RDI and RTI adcp data.
 
-    Return a dataset with the ADCP data loaded. For RDI FIXME pycurrents...
+    Return a dataset with the ADCP data loaded.
 
     Notes:
     -----
@@ -97,27 +83,27 @@ def load_adcp_binary(
         Path/to/files
     sonar:
         Type of sonar (`os`, `wh`, `sv`, `sw`, `sw_pd0`)
-    yearbase:
+    yearbase: Optional
         year that the sampling begun.
-    orientation:
+    orientation: Optional
         Adcp orientation. Either `up` or `down`. Will overwrite the value
         of the binary file.
-    leading_index:
+    start_trim: Optional
         Number of ensemble to cut from the start.
-    trailing_index:
+    end_trim: Optional
         Number of ensemble to cut from the end.
-    sensor_depth:
+    sensor_depth: Optional
         If provided, the adcp depth (meter) will be adjusted so that its median equal `sensor_depth`.
-    bad_pressure:
+    bad_pressure: Optional
         If True, XducerDepth is set to 0 or to `sensor_depth` if provided.
-    start_time:
+    start_time: Optional
         Format 'YYYY-MM-DDThh:mm:ss.ssss'.
         If provided, a new time coordinate vector, starting at `start_time`, is used instead of the
         one found in the raw adcp file.
         Use the parameter `time_step` to use a different time step than the one found in the adcp raw adcp file.
-    time_step:
+    time_step: Optional
         Time step in seconds. Only use if a `start_time` value is provided.
-    magnetic_declination_preset :
+    magnetic_declination_preset: Optional
         RTI binaries do not contain the magnetic declination set in the ADCPs
         program before deployment, so the value read is always null. Overwrite
         this (e.g., with the value from the program commands) by setting this
@@ -128,71 +114,52 @@ def load_adcp_binary(
         Dataset with the loaded adcp data
 
     """
-    l.reset()
 
     l.section("Loading adcp data", t=True)
 
     filenames = get_files_from_expression(filenames)
 
     if sonar == "sv":
-        l.warning(
-            """(from pycurrents)
-- The SV support is under development.  Missing features:
-- The 0x7000-0x7004 IDs are not being parsed and stored.
-- See pycurrents.adcp.rdiraw module for for information"""
-        )
+        l.log("Sentinel V: the 0x7000-0x7004 data types are not decoded.")
 
     # ------------------------ #
     # Reading the data file(s) #
     # ------------------------ #
     if sonar in RTI_SONAR:
-        l.log(_print_filenames("RTI ENS", filenames))
+        l.log(format_filenames_for_print("RTI ENS", filenames))
+
         data = RtiReader(filenames=filenames).read(
-            start_index=leading_index, stop_index=trailing_index
+            start_trim=start_trim, end_trim=end_trim
         )
         if magnetic_declination_preset is not None:
             data.FL['EV'] = magnetic_declination_preset * 100
-        l.logbook += rti_log.logbook
+
     elif sonar in RDI_SONAR:
         if sonar == "sw_pd0":
             sonar = "wh"
-            l.log(_print_filenames("RTI pd0", filenames))
+            l.log(format_filenames_for_print("RTI pd0", filenames))
         else:
-            l.log(_print_filenames("RDI pd0", filenames))
-
-        if trailing_index:
-            trailing_index *= -1
+            l.log(format_filenames_for_print("RDI pd0", filenames))
 
         try:
-            data = Multiread(fnames=filenames, sonar=sonar, yearbase=yearbase).read(
-                start=leading_index, stop=trailing_index
+            data = RdiReader(filenames=filenames, sonar=sonar, yearbase=yearbase).read(
+                start_trim=start_trim, end_trim=end_trim
             )
-            if not data:
-                raise ValueError(
-                    "The sum of the trim values is greater than the number of ensemble."
-                )
-            data.vel = np.asarray(data.vel)
-            if "vbvel" in data:
-                data.vbvel = np.asarray(data.vbvel)
-            if "bt_vel" in data:
-                data.bt_vel = np.asarray(data.bt_vel)
-        except RuntimeError:
-            print(
-                f"ERROR: The input_files are not in a RDI pd0 format. RDI sonar : {RDI_SONAR}"
-            )
-            sys.exit()
-        if leading_index is not None or trailing_index is not None:
-            l.log(f"Time index cut: leading={0 if leading_index is None else leading_index}, "
-                  f"trailing={0 if trailing_index is None else trailing_index}")
-        # Reading the files FixedLeaders to check for invalid config.
+        except PD0FormatError:
+            raise MagtogoekExit(f"ERROR: The input_files are not in a RDI pd0 format. RDI sonar : {RDI_SONAR}. Exiting")
+        except PD0ConfigError as error:
+            raise MagtogoekExit(f"ERROR: {error}\nExiting")
+        except ValueError as error:
+            raise MagtogoekExit(f"{error} Exiting")
+        data.vel = np.asarray(data.vel)
+        if "vbvel" in data:
+            data.vbvel = np.asarray(data.vbvel)
+        if "bt_vel" in data:
+            data.bt_vel = np.asarray(data.bt_vel)
+
+        # Checking the FixedLeaders of all ensembles for invalid config.
         # noinspection PyTupleAssignmentBalance
-        data.sysconfig["up"], invalid_config_count = check_pd0_fixed_leader(
-            filenames=filenames,
-            sonar=sonar,
-            yearbase=yearbase,
-            leading_index=leading_index,
-            trailing_index=trailing_index,
-        )
+        data.sysconfig["up"], invalid_config_count = check_pd0_fixed_leader(data.fixed_leaders)
 
         if invalid_config_count:
             l.warning(
@@ -200,9 +167,11 @@ def load_adcp_binary(
             )
 
     else:
-        raise InvalidSonarError(
-            f"{sonar} is not a valid. Valid sonar: `os`, `wh`, `sv`, `sw`, `sw_pd0` "
-        )
+        raise MagtogoekExit(f"{sonar} is not a valid. Valid sonar:(`os`, `wh`, `sv`, `sw`, `sw_pd0`)")
+
+    if start_trim is not None or end_trim is not None:
+        l.log(f"Number of points removed from the start: `{start_trim or 0}`, from the end: `{end_trim or 0}`")
+
 
     # -------------------- #
     # Compares orientation #
@@ -222,7 +191,7 @@ def load_adcp_binary(
     # Convert `dday` to datetime64 #
     # ---------------------------- #
 
-    time, time_string, bad_dday = _get_time(data.dday, yearbase, start_time, time_step)
+    time, time_string, bad_dday = _get_time(data.dday, data.yearbase, start_time, time_step)
 
     # ----------------------------------------------------------- #
     # Convert depth relative to the ADCP to depth below surface   #
@@ -273,33 +242,26 @@ def load_adcp_binary(
     if (depth < 0).all():
         l.warning("Bin depths are all negative, ADCP orientation is probably wrong.")
 
-    # --------------------- #
+    # ------------------------ #
     # Initializing the dataset #
-    # --------------------- #
+    # ------------------------ #
     dataset = xr.Dataset(coords={"depth": depth, "time": time})
-
-    # --------------------------------------- #
-    # Dealing with the coordinates system     #
-    # --------------------------------------- #
-    original_coordsystem = data.trans["coordsystem"]
-    if original_coordsystem != "earth":
-        l.log(f"The velocity data are in {data.trans['coordsystem']} coordinate")
-
-        coordsystem2earth(data=data, orientation=orientation)
-
-        if data.trans["coordsystem"] == "xyz":
-            l.warning("Roll, Pitch or Heading seems to be missing from the data file.")
-        l.log(f"The velocity data were transformed to {data.trans['coordsystem']}")
 
     # --------------------------- #
     # Loading the transducer data #
     # --------------------------- #
+
+    l.log(f"The velocity data are in {data.trans['coordsystem']} coordinate")
+
+    # Water Velocities
     data.vel[data.vel == VEL_FILL_VALUE] = np.nan
-    # WATER VELOCITIES
-    dataset["u"] = (["depth", "time"], data.vel[:, :, 0].T)
-    dataset["v"] = (["depth", "time"], data.vel[:, :, 1].T)
-    dataset["w"] = (["depth", "time"], data.vel[:, :, 2].T)
-    dataset["e"] = (["depth", "time"], data.vel[:, :, 3].T)
+    if data.trans["coordsystem"] in ['earth', 'xyz']:
+        velocities_name = ("u", "v", "w", "e")
+    else:
+        velocities_name = ("v1", "v2", "v3", "v4")
+
+    for i, v in enumerate(velocities_name):
+        dataset[v] = (["depth", "time"], data.vel[:, :, i].T)
     l.log("Velocity data loaded")
 
     if sonar == "sv":
@@ -314,32 +276,22 @@ def load_adcp_binary(
     # BOTTOM VELOCITIES
     if "bt_vel" in data:
         if (data.bt_vel == 0).all():
-            l.log(
-                "Bottom track values were all `0`, therefore they were dropped from the output."
-            )
+            l.log("Bottom track values were all `0`, therefore they were dropped from the output.")
         elif not np.isfinite(data.bt_vel).all():
-            l.log(
-                "Bottom track values were all `nan`, therefore they were dropped from the output."
-            )
+            l.log("Bottom track values were all `nan`, therefore they were dropped from the output.")
 
         else:
             data.bt_vel[data.bt_vel == VEL_FILL_VALUE] = np.nan
-            dataset["bt_u"] = (["time"], data.bt_vel[:, 0])
-            dataset["bt_v"] = (["time"], data.bt_vel[:, 1])
-            dataset["bt_w"] = (["time"], data.bt_vel[:, 2])
-            dataset["bt_e"] = (["time"], data.bt_vel[:, 3])
+            for i, v in enumerate(velocities_name):
+                dataset["bt_"+v] = (["time"], data.bt_vel[:, i].T)
             l.log("Bottom track data loaded")
 
     # BOTTOM DEPTH
     if "bt_depth" in data:
         if (data.bt_depth == 0).all():
-            l.log(
-                "Bottom depth values were all `0`, therefore they were dropped from the output."
-            )
+            l.log("Bottom depth values were all `0`, therefore they were dropped from the output.")
         elif not np.isfinite(data.bt_depth).all():
-            l.log(
-                "Bottom depth values were all `nan`, therefore they were dropped from the output."
-            )
+            l.log("Bottom depth values were all `nan`, therefore they were dropped from the output.")
         else:
             dataset["bt_depth"] = (
                 ["time"],
@@ -364,22 +316,24 @@ def load_adcp_binary(
 
     # QUALITY
     if "pg" in data:
-        if original_coordsystem == "beam":
-            dataset["pg"] = (["depth", "time"], np.asarray(np.mean(data.pg, axis=2).T))
-            l.log(
-                "Percent good was computed by averaging each beam PercentGood. The raw data were in beam coordinate."
-            )
+        if data.trans["coordsystem"] == "beam":
+            for i in range(4):
+                dataset[f'pg{i+1}'] = (["depth", "time"], data.pg[:, :, i].T)
+            l.log("Beams Percent Good data were loaded.")
         else:
             dataset["pg"] = (["depth", "time"], np.asarray(data.pg4.T))
+        l.log('PercentGood data loaded.')
     else:
         l.warning("Percent good was not retrieve from the dataset.")
 
     if "cor1" in data:
         for i in range(1, 5):
             dataset[f"corr{i}"] = (["depth", "time"], np.asarray(data[f"cor{i}"].T))
+        l.log('Correlation data loaded.')
     if "amp1" in data:
         for i in range(1, 5):
             dataset[f"amp{i}"] = (["depth", "time"], np.asarray(data[f"amp{i}"].T))
+        l.log('Amplitude data loaded.')
 
     # ------------------ #
     # Loading depth data #
@@ -419,14 +373,20 @@ def load_adcp_binary(
 
     if "heading" in data:
         if (data.heading == 0).all() or (np.diff(data.heading) == 0).all():
-            l.warning("Heading data are either all 0, or not varying.")
+            l.warning("Adcp heading data are either all 0, or not varying.")
+            if "nav_heading" in data:
+                if (data.nav_heading == 0).all() or (np.diff(data.nav_heading) == 0).all():
+                    l.warning("Navigation heading data are either all 0, or not varying.")
+                else:
+                    l.warning("Heading loaded from navigation data.")
+                    dataset["heading"] = (["time"], np.asarray(data.heading))
         else:
             dataset["heading"] = (["time"], np.asarray(data.heading))
     if "roll" in data:
         if (data.roll == 0).all() or (np.diff(data.roll) == 0).all():
             l.warning("Roll data are either all 0, or not varying.")
         else:
-            dataset["roll_"] = (["time"], np.asarray(data.roll))
+            dataset["roll"] = (["time"], np.asarray(data.roll))
     if "pitch" in data:
         if (data.pitch == 0).all() or (np.diff(data.pitch) == 0).all():
             l.warning("Pitch data are either all 0, or not varying.")
@@ -486,7 +446,7 @@ def load_adcp_binary(
 
     dataset.attrs["janus"] = "5-Beam" if sonar == "sv" else "4-Beam"
 
-    dataset.attrs["magnetic_declination"] = None
+    dataset.attrs["magnetic_declination"] = "NA"
     if "FL" in data:
         if "EV" in data.FL:
             dataset.attrs["magnetic_declination"] = data.FL["EV"] / 100
@@ -494,106 +454,25 @@ def load_adcp_binary(
 
     dataset.attrs["orientation"] = orientation
     dataset.attrs["serial_number"] = (
-        data.SerialNumber if "SerialNumber" in data else None
+        data.SerialNumber if "SerialNumber" in data else "NA"
     )
     l.log(f"File(s) loaded with {l.w_count} warnings")
-    dataset.attrs["logbook"] = l.logbook
 
     return dataset
 
 
-def coordsystem2earth(data: Bunch, orientation: str):
-    """Transforms beam and xyz coordinates to enu coordinates
+def check_pd0_fixed_leader(fixed_leaders: np.ndarray) -> tp.Tuple[bool, int]:
+    """Check the Teledyne RDI FixedLeader of every ensemble.
 
-    NOTE: not properly tested. But it should work.
-
-    Replace the values of data.vel, data.bt_vel with East, North and Up velocities
-    and the velocity error for 4 beams ADCP. UHDAS transform functions are used to
-    transform for beam coordinates and xyz to east-north-up (enu). These function
-    can use a three-beam solution by faking a fourth beam.
-
-    Also change the values of of `coordinates` in data.trans.
-
-    beam coordinates : Velocity measured along beam axis.
-    xyz coordinates : Velocity in a cartesian coordinate system in the ADCP frame of reference.
-    enu coordinates : East North Up measured using the heading, pitch, roll of the ADCP.
-
-    Parameters
-    ----------
-    data:
-        pycurrents.adcp.rdiraw.Bunche object containing: vel[time, depth, beams], bt_vel[time, beams],
-        heading, roll, pitch sysconfig.convex, sysconfig.angle  and trans.coordsystem.
-
-    orientation:
-        adcp orientation. Either `up` or `down`.
-    Notes
-    -----
-    Move the prints outside
-    """
-
-    if data.trans.coordsystem not in ["beam", "xyz"]:
-        l.log(
-            f"Coordsystem value of {data.sysconfig.coordsystem} not recognized. Conversion to enu not available."
-        )
-
-    beam_pattern = "convex" if data.sysconfig["convex"] else "concave"
-
-    xyze, bt_xyze = data.vel, data.bt_vel
-
-    if data.trans.coordsystem == "beam":
-        if data.sysconfig.angle:
-            trans = transform.Transform(
-                angle=data.sysconfig.angle, geometry=beam_pattern
-            )
-            xyze = trans.beam_to_xyz(data.vel)
-            bt_xyze = trans.beam_to_xyz(data.bt_vel)
-        else:
-            l.log("Beam angle missing. Could not convert from beam coordinate.")
-
-    if (data.heading == 0).all() or (data.roll == 0).all() or (data.pitch == 0).all():
-        data.trans["coordsystem"] = "xyz"
-
-        for i in range(4):
-            data.vel[:, :, i] = np.round(xyze[:, :, i], decimals=3)
-            data.bt_vel[:, i] = np.round(bt_xyze[:, i], decimals=3)
-    else:
-        enu = transform.rdi_xyz_enu(
-            xyze, data.heading, data.pitch, data.roll, orientation=orientation,
-        )
-        bt_enu = transform.rdi_xyz_enu(
-            bt_xyze, data.heading, data.pitch, data.roll, orientation=orientation,
-        )
-        data.trans["coordsystem"] = "earth"
-
-        for i in range(4):
-            data.vel[:, :, i] = np.round(enu[:, :, i], decimals=3)
-            data.bt_vel[:, i] = np.round(bt_enu[:, i], decimals=3)
-
-
-def check_pd0_fixed_leader(
-    filenames: tp.Union[str, tp.List[str]],
-    sonar: str,
-    yearbase: int,
-    leading_index: int = None,
-    trailing_index: int = None,
-) -> tp.Tuple[bool, int]:
-    """Read Teledyne RDI binary FixedLeader.
-    Returns the most common orientation and flag for an invalid config.
+    Returns the most common orientation and the number of invalid configurations.
 
     Invalid config -> msb=`11111111` and lsb=`11111111`
-    Using: rawfile().read() to get the FixedLeader for all  pings.
 
     Parameters
     ----------
-    filenames :
-        File(s) to read.
-    sonar :
-        sonar type passed to pycurrents.Multiread.
-        ('nb', 'bb', 'wh', 'sv', or 'os')
-    yearbase :
-        start year of the sampling.
-    leading_index :
-    trailing_index :
+    fixed_leaders :
+        Structured array of the FixedLeaders of the ensembles read
+        (`fixed_leaders` field of the RdiReader output, already trimmed).
 
     Returns
     -------
@@ -609,49 +488,15 @@ def check_pd0_fixed_leader(
     of change in the fixed_leader of some ping. A check up of some
     the fixed_leader parameters is done in the  processing.
     """
-    # uses rawfile() to get the FixedLeader.
-    if isinstance(filenames, list):
-        fixed_leader = np.concatenate(
-            [
-                rawfile(fname=fname, sonar=sonar, yearbase=yearbase)
-                .read(varlist=["FixedLeader"])
-                .raw.FixedLeader
-                for fname in filenames
-            ]
-        )
-    else:
-        fixed_leader = (
-            rawfile(fname=filenames, sonar=sonar, yearbase=yearbase)
-            .read(varlist=["FixedLeader"])
-            .raw.FixedLeader
-        )
     bad_config_value = 2 ** 16 - 1
     _up = int('10000000', 2)
 
-    orientations = fixed_leader["SysCfg"][leading_index:trailing_index] & _up
+    orientations = fixed_leaders["SysCfg"] & _up
     upward_looking = np.mean(orientations) > 63
 
-    invalid_config_count = np.sum(
-        (fixed_leader["SysCfg"][leading_index:trailing_index] == bad_config_value)
-    )
+    invalid_config_count = np.sum(fixed_leaders["SysCfg"] == bad_config_value)
 
     return upward_looking, invalid_config_count
-
-
-def _print_filenames(file_type: str, filenames: tp.List) -> str:
-    """Format a string of filenames for prints
-
-    `file_type` files :
-      |-filename1
-           :
-      |-filenameN
-
-    """
-    return (
-        file_type
-        + " files : \n  |-"
-        + "\n  |-".join([p.name for p in list(map(Path, filenames))])
-    )
 
 
 def _get_time(
@@ -728,11 +573,3 @@ def _get_time_step(dday: np.ndarray) -> pd.Timedelta:
     deltas, counts = np.unique(np.round(np.diff(time), 4), return_counts=True)
 
     return pd.Timedelta(deltas[counts.argmax()], "seconds")
-
-
-if __name__ == "__main__":
-    import matplotlib.pyplot as plt
-
-    path = "/home/jeromejguay/ImlSpace/Data/MPO/iml42020/"
-
-    ds = load_adcp_binary(filenames=path + "*4.ENS", sonar="sw", yearbase=2020)

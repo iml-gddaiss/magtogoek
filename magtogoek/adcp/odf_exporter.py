@@ -1,147 +1,183 @@
 """
-module to map xarray dataset to Odf
+module to export adcp dataset to Odf
 """
-import re
-from pathlib import Path
-from datetime import datetime
-
-import pandas as pd
 import xarray as xr
 from typing import List, Union, Tuple, Dict, Optional
-from magtogoek.odf_format import Odf, odf_time_format
-from magtogoek.utils import json2dict, resolve_relative_path
+from magtogoek import CONFIGURATION_PATH
 
-REPOSITORY_ADDRESS = "https://github.com/JeromeJGuay/magtogoek"
-
-ADCP_COMMENTS_SENSOR = {
-    'pres': {'sensor': 'PRESSURE_SENSOR_01', 'comments': {'CODE': 'DEPH_01', 'Name': 'pressure'}},
-    'heading': {'sensor': 'COMPAS_SENSOR_01', 'comments': {'CODE': 'HEAD_01', 'Name': 'compas'}},
-    'roll_': {'sensor': 'INClINOMETER_SENSOR_01', 'comments': {'CODE': 'ROLL_01', 'Name': 'tilt'}},
-    'temperature': {'sensor': 'TEMPERATURE_SENSOR_01', 'comments': {'CODE': 'TE90_01', 'Name': 'temperature'}}
-}
+from magtogoek.odf_format import Odf
+from magtogoek.odf_exporter_common import make_cruise_header, make_event_header, make_odf_header, \
+    make_instrument_header, make_buoy_header, make_buoy_instrument_headers,  make_quality_header, make_history_header, \
+    make_parameter_headers, build_comments_string, write_odf
+from magtogoek.platforms import PlatformMetadata
+from magtogoek.utils import json2dict
 
 
-PARAMETERS_TYPES = {
-    "int8": "INT",  # "BYTE",  # -128, 127
-    "int16": "INT",  # SHORT  # -32768, 32767
-    "int32": "INT",
-    "int64": "LONG",
-    "float16": "HALF",
-    "float32": "SING",
-    "float64": "DOUB",
-    "|S1": "SYTM",
-    "datetime64[ns]": "SYTM",
-}
-PARAMETERS = {
-    'VEL': ("time", "depth", "u", "v", "w", "e"),
-    "ANC": ('time', 'pitch', 'roll_', 'heading', 'pres', 'temperature', 'lon', 'lat')
-}
+BEAM_PARAMETERS = ("time", "depth", "v1", "v2", "v3", "v4")
+VEL_PARAMETERS = ("time", "depth", "u", "v", "w", "e")
+ANC_PARAMETERS = ('time', 'pitch', 'roll', 'heading', 'pres', 'temperature', 'lon', 'lat')
 QC_PARAMETERS = ('u', 'v', 'w', 'pres', 'temperature')
-PARAMETERS_METADATA_PATH = resolve_relative_path("../files/odf_parameters_metadata.json", __file__)
 
+PARAMETERS_METADATA_PATH = CONFIGURATION_PATH.joinpath("odf_parameters_metadata.json")
 PARAMETERS_METADATA = json2dict(PARAMETERS_METADATA_PATH)
 
 
 def make_odf(
         dataset: xr.Dataset,
-        platform_metadata: dict,
-        config_attrs: dict,
-        bodc_name: bool = True,
-        event_qualifier2: str = 'VEL',
-        output_path: Optional[str] = None, ):
+        platform_metadata: PlatformMetadata,
+        adcp_id: str,
+        global_attributes: dict,
+        p01_codes_map: dict,
+        use_bodc_name: bool = True,
+        odf_dtype: str = 'VEL',
+        output_path: Optional[str] = None
+):
     """
+
     Parameters
     ----------
     dataset :
         Dataset to which add the navigation data.
     platform_metadata :
         Metadata from the platform file.
-    config_attrs :
+    adcp_id :
+        instrument_id of the adcp in the platform_metadata.
+    global_attributes :
         Global attributes parameter from the configFile.
-    bodc_name:
+    p01_codes_map :
+        generic name to bodc p01_code mapping.
+    use_bodc_name:
         If True, map from the generic to the BODC p01 variables names.
-    event_qualifier2:
+    odf_dtype:
         Either `'VEL'` or `'ANC'`.
     output_path:
-        If a path(str) is provided, there is two possibilities: if the path is only a directory, the file name
+        If a path(str) is provided, there are two possibilities: if the path is only a directory, the file name
         will be made from the odf['file_specification']. If a file name is also provided, the 'event_qualifier2'
-        will be appended to it if its not present in the `output_path`.
+        will be appended to it if it's not present in the `output_path`.
 
     """
     odf = Odf()
 
-    _make_cruise_header(odf, platform_metadata, config_attrs)
-    _make_event_header(odf, dataset, config_attrs, event_qualifier2)
-    _make_odf_header(odf)
-    if platform_metadata['platform']["platform_type"] == "buoy":
-        _make_buoy_header(odf, platform_metadata)
-        _make_adcp_buoy_instrument_header(odf, dataset, platform_metadata)
-        _make_other_buoy_instrument_header(odf, platform_metadata)
+    make_cruise_header(odf=odf, platform_metadata=platform_metadata, config_attrs=global_attributes)
+    make_event_header(odf=odf, dataset=dataset, config_attrs=global_attributes, event_qualifier2=odf_dtype)
+    _set_event_header_depths(odf, dataset, p01_codes_map=p01_codes_map)
+    make_odf_header(odf)
+
+    if platform_metadata.platform.platform_type == "buoy":
+        make_buoy_header(odf, platform_metadata)
+        make_buoy_instrument_headers(odf, platform_metadata)
+        _make_adcp_buoy_instrument_header(odf=odf, dataset=dataset, platform_metadata=platform_metadata, adcp_id=adcp_id)
     else:
-        _make_instrument_header(odf, dataset)
-    _make_quality_header(odf, dataset)
-    _make_history_header(odf, dataset)
-    _make_parameter_headers(odf, dataset, PARAMETERS[event_qualifier2], bodc_name)
+        make_instrument_header(odf, dataset)
+
+    make_quality_header(odf, dataset)
+    make_history_header(odf)
+
+    if odf_dtype == 'VEL':
+        if dataset.attrs['coord_system'] == 'beam':
+            parameters = BEAM_PARAMETERS
+        else:
+            parameters = VEL_PARAMETERS
+    else:
+        parameters = ANC_PARAMETERS
+
+    make_parameter_headers(odf=odf, dataset=dataset, variables=parameters, qc_variables=QC_PARAMETERS, p01_codes_map=p01_codes_map, bodc_name=use_bodc_name)
 
     if output_path is not None:
-        output_path = Path(output_path)
-        if output_path.is_dir():
-            output_path = output_path.joinpath(odf.odf["file_specification"])
-        else:
-            if event_qualifier2 not in output_path.name:
-                output_path = Path(str(output_path.with_suffix('')) + f'_{event_qualifier2}')
-            odf.odf["file_specification"] = output_path.name
-
-        output_path = Path(output_path).with_suffix(".ODF")
-        odf.save(output_path)
-        print(f"odf {event_qualifier2.upper()} file made -> {output_path}")
+        write_odf(odf=odf, output_path=output_path)
 
     return odf
 
 
-def _make_cruise_header(odf, platform_metadata, config_attrs):
-    odf.cruise["country_institute_code"] = config_attrs["country_institute_code"]
-    odf.cruise["organization"] = config_attrs["organization"]
-    odf.cruise["chief_scientist"] = config_attrs["chief_scientist"]
-    odf.cruise["start_date"] = odf_time_format(config_attrs["start_date"])
-    odf.cruise["end_date"] = odf_time_format(config_attrs["end_date"])
-    odf.cruise["cruise_number"] = config_attrs["cruise_number"]
-    odf.cruise["cruise_name"] = config_attrs["cruise_name"]
-    odf.cruise["cruise_description"] = config_attrs["cruise_description"]
+def _make_adcp_buoy_instrument_header(
+        odf: Odf, dataset: xr.Dataset,
+        platform_metadata: PlatformMetadata,
+        adcp_id
+        : str,
+):
 
-    odf.cruise["platform"] = platform_metadata['platform']["platform_name"]
-    if platform_metadata['platform']["platform_type"] == "buoy":
-        odf.cruise["platform"] = "Oceanographic Buoy"
+    if adcp_id not in odf.buoy_instrument:
+        odf.add_buoy_instrument(adcp_id)
+
+    key_map = [
+        ('type', 'manufacturer'),
+        ('model', 'model'),
+        ('serial_number', 'serial_number'),
+        ('description', 'description')
+    ]
+
+    for (odf_key, netcdf_key) in key_map:
+        if netcdf_key in dataset.attrs:
+            odf.buoy_instrument[adcp_id][odf_key] = dataset.attrs[netcdf_key]
+
+    _make_adcp_buoy_instrument_comments(odf, adcp_id, dataset, platform_metadata)
 
 
-def _make_event_header(odf, dataset, config_attrs, event_qualifier2):
+def _make_adcp_buoy_instrument_comments(
+        odf: Odf,
+        adcp_id: str,
+        dataset: xr.Dataset,
+        platform_metadata: PlatformMetadata
+):
     """
-    Make the event header.
 
-    Notes
-    -----
-    `depth_off_bottom` is `0` if "sounding" is missing.
+    BUOY_INSTRUMENT_HEADER
+      .
+      .
+      BUOY_INSTRUMENT_COMMENTS= '',
+      .
+      .
+
     """
-    odf.event['data_type'] = dataset.attrs['data_type'].upper()
-    odf.event["creation_date"] = odf_time_format(datetime.now())
-    odf.event['orig_creation_date'] = odf_time_format(dataset.attrs['date_created'])
-    if 'delta_t_sec' in dataset.attrs:
-        odf.event['sampling_interval'] = dataset.attrs['delta_t_sec']
-    odf.event["event_number"] = config_attrs["event_number"]
-    odf.event["event_qualifier1"] = config_attrs["event_qualifier1"]
-    odf.event["event_qualifier2"] = event_qualifier2
-    if 'sounding' in dataset.attrs:
-        odf.event['sounding'] = dataset.attrs['sounding']
-    odf.event["event_comments"] = config_attrs["event_comments"]
-    _set_event_header_geospatials(odf, dataset)
+    configuration = "CONFIGURATION_01"
+    buoy_instrument_comments = []
+    key_map = [
+        ("Mode", "orientation"),
+        ("Ping_Type", "ping_type"),
+        ("Frequency", "frequency"),
+        ("Firmware_Version", "firmware_version"),
+        ("Ping_per_Ensemble", "ping_per_ensemble"),
+        ("Ensemble_Length_s", "delta_t_sec"),
+        ("ADCP_Depth_m", "sensor_depth"),
+        ("Distance_ADCP_to_First_Bin_Center_m", "bin1dist"),
+        ("Bin_Size_m", "bin_size"),
+        ("Blank_m", "blank"),
+        ("Transmit_Pulse_Length_m", "transmit_pulse_length_m")
+    ]
+
+    for odf_key, netcdf_key in key_map:
+        if netcdf_key in dataset.attrs:
+            buoy_instrument_comments.append((odf_key, dataset.attrs[netcdf_key]))
+
+    if "ping_per_ensemble" in dataset.attrs and "delta_t_sec" in dataset.attrs:
+        if dataset.attrs["ping_per_ensemble"] and dataset.attrs["delta_t_sec"]:
+            ping_interval_s = dataset.attrs["ping_per_ensemble"] / dataset.attrs["delta_t_sec"]
+            buoy_instrument_comments.append(("Ping_Interval_s", round(ping_interval_s, 2)))
+
+    if "magnetic_declination" in dataset.attrs and "magnetic_declination_units" in dataset.attrs:
+        magnetic_declination = f"{dataset.attrs['magnetic_declination']} {dataset.attrs['magnetic_declination_units']}"
+
+        buoy_instrument_comments.append(("Magnetic_Declination", magnetic_declination))
+
+    buoy_instrument_comments += [
+        ("Bin_Count", len(dataset.depth)),
+        ("Comments", platform_metadata.instruments[adcp_id].comments)
+    ]
+
+    odf.buoy_instrument[adcp_id
+    ]["buoy_instrument_comments"] = []
+    for (key, value) in buoy_instrument_comments:
+        odf.buoy_instrument[adcp_id
+        ]["buoy_instrument_comments"].append(
+            build_comments_string([configuration, key], value)
+        )
 
 
-def _set_event_header_geospatials(odf: Odf, dataset: xr.Dataset) -> None:
-    """ Set geospatial metadata from dataset.
+def _set_event_header_depths(odf: Odf, dataset: xr.Dataset, p01_codes_map: dict) -> None:
+    """ Set even header depths metadata from dataset.
 
     Sets :
-     - initial_latitude, end_latitude
-     - initial_latitude, end_longitude
+     - min_depth, max_depth
      - depth_off_bottom
 
     Parameters
@@ -149,351 +185,19 @@ def _set_event_header_geospatials(odf: Odf, dataset: xr.Dataset) -> None:
     odf :
     dataset :
     """
-    odf.event['start_date_time'] = odf_time_format(dataset.time.values.min())
-    odf.event['end_date_time'] = odf_time_format(dataset.time.values.max())
-
     if odf.event['event_qualifier2'] == 'ANC':
         if 'xducer_depth' in dataset:
             odf.event['min_depth'] = dataset['xducer_depth'].values.min()
             odf.event['max_depth'] = dataset['xducer_depth'].values.max()
-        elif dataset.attrs['P01_CODES']['xducer_depth'] in dataset:
-            odf.event['min_depth'] = dataset[dataset.attrs['P01_CODES']['xducer_depth']].values.min()
-            odf.event['max_depth'] = dataset[dataset.attrs['P01_CODES']['xducer_depth']].values.max()
+        elif p01_codes_map['xducer_depth'] in dataset:
+            odf.event['min_depth'] = dataset[p01_codes_map['xducer_depth']].values.min()
+            odf.event['max_depth'] = dataset[p01_codes_map['xducer_depth']].values.max()
         else:
             odf.event['min_depth'] = dataset.attrs['sensor_depth']
             odf.event['max_depth'] = dataset.attrs['sensor_depth']
-    else:
+    elif 'depth' in dataset.variables:
         odf.event['min_depth'] = dataset.depth.values.min()
         odf.event['max_depth'] = dataset.depth.values.max()
 
-    if "lat" in dataset and "lon" in dataset:
-        odf.event["initial_latitude"] = dataset.lat.values[0]
-        odf.event["end_latitude"] = dataset.lat.values[-1]
-        odf.event["initial_longitude"] = dataset.lon.values[0]
-        odf.event["end_longitude"] = dataset.lon.values[-1]
-    elif "latitude" in dataset.attrs and "longitude" in dataset.attrs:
-        odf.event["initial_latitude"] = dataset.attrs["latitude"]
-        odf.event["end_latitude"] = dataset.attrs["latitude"]
-        odf.event["initial_longitude"] = dataset.attrs["longitude"]
-        odf.event["end_longitude"] = dataset.attrs["longitude"]
-
-    odf.event["depth_off_bottom"] = 0
-    if odf.event["sounding"] is not None:
+    if all(odf.event[key] is not None for key in ('sounding', 'max_depth')):
         odf.event["depth_off_bottom"] = odf.event['sounding'] - odf.event['max_depth']
-
-
-def _make_odf_header(odf):
-    """
-    Make field specification with:
-    data_type, cruise_number, event_number, event_qualifier1, event_qualifier2
-    Joins with `_` and add the extension `.ODF`.
-    """
-    name_part = [
-        odf.event["data_type"],
-        odf.cruise["cruise_number"],
-        odf.event["event_number"],
-        odf.event["event_qualifier1"],
-        odf.event["event_qualifier2"],
-    ]
-
-    odf.odf["file_specification"] = "_".join(name_part).strip("_").upper() + ".ODF"
-
-
-def _make_instrument_header(odf, dataset):
-    """
-    inst_type
-    model
-    serial_number
-    description
-    """
-    # Note maybe rename it to instrument_comments.
-    for key_odf, key_nc in (('inst_type', 'manufacturer'), ("description", "comments")):
-        if key_nc in dataset.attrs:
-            odf.instrument[key_odf] = dataset.attrs[key_nc]
-    for key in ['model', 'serial_number']:
-        if key in dataset.attrs:
-            odf.instrument[key] = str(dataset.attrs[key])
-
-
-def _make_buoy_header(odf, platform_metadata):
-    """
-    Use BUOY_ATTRS
-    """
-    odf.buoy["name"] = platform_metadata["platform"]["platform_name"]
-    if 'buoy_specs' in platform_metadata:
-        for key in ['type', 'model', 'diameter', 'weight', 'height', 'description']:
-            if key in platform_metadata['buoy_specs']:
-                odf.buoy[key] = str(platform_metadata["buoy_specs"][key])
-
-
-def _make_adcp_buoy_instrument_header(odf, dataset, platform_metadata) -> object:
-    """Uses buoy_instrument_attrs
-    """
-    instrument = platform_metadata['adcp_id']
-    odf.add_buoy_instrument(instrument)
-    header = odf.buoy_instrument[instrument]
-
-    for key_odf, key_nc in (('type', 'manufacturer'),):
-        if key_nc in dataset.attrs:
-            header[key_odf] = dataset.attrs[key_nc]
-    for key in ['model', 'serial_number', 'description']:
-        if key in dataset.attrs:
-            header[key] = str(dataset.attrs[key])
-
-    header["inst_start_date_time"] = odf_time_format(dataset.time.values.min())
-    header["inst_end_date_time"] = odf_time_format(dataset.time.values.max())
-
-    _make_adcp_buoy_instrument_comments(odf, instrument, dataset, platform_metadata)
-    _make_adcp_buoy_instrument_sensor_comments(odf, instrument, dataset)
-
-
-def _make_adcp_buoy_instrument_comments(odf: Odf, instrument: str, dataset: xr.Dataset, platform_metadata: dict):
-    """
-
-    Note
-    ----
-    LagLength was removed from the original ODF adcp format.
-    """
-    configuration = "CONFIGURATION_01"
-    comments = {}
-    keys = (("Mode", "orientation"),
-            ("Ping_Type", "ping_type"),
-            ("Frequency", "frequency"),
-            ("Firmware_Version", "firmware_version"),
-            ("Ping_per_Ensemble", "ping_per_ensemble"),
-            ("Ensemble_Length_s", "delta_t_sec"),
-            ("ADCP_Depth_m", "sensor_depth"),
-            ("Distance_ADCP_to_First_Bin_Center_m", "bin1dist"),
-            ("Bin_Size_m", "bin_size"),
-            ("Blank_m", "blank"),
-            ("Transmit_Pulse_Length_m", "transmit_pulse_length_m"))
-    for key_odf, key_nc in keys:
-        if key_nc in dataset.attrs:
-            comments[key_odf] = dataset.attrs[key_nc]
-
-    if "ping_per_ensemble" in dataset.attrs and "delta_t_sec" in dataset.attrs:
-        if dataset.attrs["ping_per_ensemble"] and dataset.attrs["delta_t_sec"]:
-            comments["Ping_Interval_s"] = round(
-                dataset.attrs["ping_per_ensemble"]
-                / dataset.attrs["delta_t_sec"],
-                2,
-            )
-    if "magnetic_declination" in dataset.attrs:
-        if "magnetic_declination_units" in dataset.attrs:
-            comments["Magnetic_Declination"] = (
-                    str(dataset.attrs["magnetic_declination"])
-                    + " "
-                    + dataset.attrs["magnetic_declination_units"]
-            )
-    comments["Bin_Count"] = len(dataset.depth)
-    comments['Comments'] = platform_metadata['adcp']['comments']
-
-    for key, value in comments.items():
-        odf.buoy_instrument[instrument]["buoy_instrument_comments"].append(
-            configuration + "." + key + ": " + str(value)
-        )
-
-
-def _make_adcp_buoy_instrument_sensor_comments(odf: Odf, instrument: str, dataset: xr.Dataset):
-    """
-
-    Parameters
-    ----------
-    odf
-
-    dataset
-
-    Returns
-    -------
-    """
-    dataset_attrs = {'Manufacturer': 'manufacturer', 'Depth': 'sensor_depth', 'Serial_Number': 'serial_number'}
-    for var, item in ADCP_COMMENTS_SENSOR.items():
-        if var in dataset.attrs['variables_gen_name']:
-            for key, value in item['comments'].items():
-                odf.buoy_instrument[instrument]["sensors"].append(item['sensor'] + "." + key + ': ' + value)
-            for key, value in dataset_attrs.items():
-                if value in dataset.attrs:
-                    if dataset.attrs[value] is not None:
-                        odf.buoy_instrument[instrument]["sensors"].append(
-                            item['sensor'] + "." + key + ': ' + str(dataset.attrs[value])
-                        )
-
-
-def _make_other_buoy_instrument_header(odf: Odf, platform_metadata: dict) -> object:
-    """
-
-    Parameters
-    ----------
-    odf
-    platform_metadata
-
-    Returns
-    -------
-    """
-    configuration = "CONFIGURATION_01"
-    for sensor, metadata in platform_metadata['sensors'].items():
-        odf.add_buoy_instrument(sensor)
-        if 'sensor_type' in metadata:
-            odf.buoy_instrument[sensor]['type'] = metadata['sensor_type']
-        for key in ['model', 'serial_number', 'description']:
-            if key in metadata:
-                odf.buoy_instrument[sensor][key] = metadata[key]
-        comments = {}
-        keys = (("Firmware_Version", "firmware_version"),
-                ("depth_m", "sensor_depth"),
-                ("Comments", "comments"))
-        for key_odf, meta_key in keys:
-            comments[key_odf] = metadata[meta_key]
-
-        for key, value in comments.items():
-            odf.buoy_instrument[sensor]["buoy_instrument_comments"].append(
-                configuration + "." + key + ": " + str(value)
-            )
-
-
-def _make_quality_header(odf, dataset):
-    """
-    """
-    comments = dataset.attrs['quality_comments'].strip("\n").split("\n")
-    time_stamp = _find_section_timestamp(comments.pop())
-
-    odf.quality["quality_date"] = odf_time_format(datetime.now())
-    if time_stamp:
-        odf.quality["quality_date"] = odf_time_format(time_stamp)
-
-    odf.quality["quality_tests"] = comments
-    keys = ['flags_reference', 'flags_values', 'flags_meanings']
-    for key in keys:
-        odf.quality["quality_comments"].append(key + ': ' + str(dataset.attrs[key]))
-
-
-def _make_history_header(odf, dataset):
-    """Make one or more history_header.
-    1 - Default process comments is added with a Timestamp (datetime.now()).
-    2 - Looks for log section `[Loading adcp data], [Data transformation]` in
-        dataset.attrs['history'] and add the log messages that follow.
-    3 - New history_header are made for each TimeStamp found with the log section.
-    """
-    process = ["Data processed by Magtogoek Processing Software. More at " + REPOSITORY_ADDRESS]
-    creation_date = odf_time_format(datetime.now())
-
-    iter_logbook = iter(re.split(r"(\[.*])", dataset.attrs["history"]))
-    for log_entry in iter_logbook:
-        if log_entry in ["[Loading adcp data]", "[Data transformation]"]:
-            logs = next(iter_logbook).strip("\n").split("\n")
-            time_stamp = _find_section_timestamp(logs[0])
-            if time_stamp is not None:
-                del logs[0]
-                odf.add_history({"creation_date": creation_date, "process": process})
-                creation_date = odf_time_format(pd.Timestamp(time_stamp))
-                process = []
-            process += logs
-    odf.add_history({"creation_date": creation_date, "process": process})
-
-
-def _make_parameter_headers(odf, dataset, variables: List[str], bodc_name=False):
-    """
-    Parameters
-    ----------
-    odf:
-    dataset:
-        Dataset to which add the navigation data.
-    variables:
-       variables to put in the ODF.
-    bodc_name:
-        If True, map from the generic to the BODC p01 variables names.
-    Notes
-    -----
-    The variable order in the ODF will be the same as in the variables list parameter.
-    """
-
-    parameters_metadata = {}
-    parameters = []
-    qc_parameters = []
-
-    for var in variables:
-        dataset_variable_name = var
-        if bodc_name is True and not var in ('time', 'depth'):
-            dataset_variable_name = dataset.attrs["P01_CODES"][var]
-        if dataset_variable_name in dataset.variables:
-            parameters_metadata[dataset_variable_name] = PARAMETERS_METADATA[var]
-            parameters.append(dataset_variable_name)
-            if var in QC_PARAMETERS and dataset_variable_name + '_QC' in dataset.variables:
-                qc_parameters.append(dataset_variable_name + '_QC')
-
-    dims = ['time', 'depth'] if 'depth' in variables else ['time']
-    data = dataset[parameters + qc_parameters].to_dataframe().reset_index().sort_values(dims)
-
-    qc_count = 1
-    for var in parameters:
-        add_qc_var = var + '_QC' in qc_parameters
-
-        items = {"depth": dataset.attrs["sensor_depth"],
-                 'magnetic_variation': dataset.attrs["magnetic_declination"],
-                 "type": PARAMETERS_TYPES[str(dataset[var].data.dtype)]}
-        items.update(parameters_metadata[var])
-
-        qc_mask = data[var + '_QC'].values <= 2 if add_qc_var is True else None
-
-        null_value = items["null_value"] if "null_value" in items else dataset[var].encoding["_FillValue"]
-
-        odf.add_parameter(code=items["code"],
-                          data=data[var].values,
-                          null_value=null_value,
-                          items=items,
-                          qc_mask=qc_mask)
-
-        if add_qc_var is True:
-            qc_items = {
-                "code": "QQQQ_" + str(qc_count).zfill(2),
-                "name": "Quality flag: " + items['name'],
-                "units": "none",
-                "print_field_width": 1,
-                "print_decimal_places": 0,
-                "null_value": 9,
-                "type": PARAMETERS_TYPES[str(dataset[var + '_QC'].data.dtype)]
-            }
-            odf.add_parameter(code=qc_items["code"],
-                              data=data[var + '_QC'].values,
-                              null_value=9,
-                              items=qc_items,
-                              qc_mask=None)
-            qc_count += 1
-
-
-def _find_section_timestamp(s: str) -> str:
-    r""" String of Section - Timestamp
-
-    regex : ([0-9]{4}-[0-9]{2}-[0-9]{2}\s[0-9]{2}:[0-9]{2}:[0-9]{2})'
-    """
-    regex = r"([0-9]{4}-[0-9]{2}-[0-9]{2}\s[0-9]{2}:[0-9]{2}:[0-9]{2})"
-    match = re.findall(regex, s)
-    if match:
-        return match[0]
-    return None
-
-
-if __name__ == "__main__":
-    #    from magtogoek.adcp.process import _get_config, _load_platform
-    #    from magtogoek.configfile import load_configfile
-
-    _nc_file = "../../test/files/iml6_2017_wh.nc"
-    _platform_files = "../../test/files/iml_platforms.json"
-    _config_file = "../../test/files/adcp_iml6_2017.ini"
-
-    #    _dataset = xr.open_dataset(_nc_file)
-    #    _params, _global_attrs = _get_config(load_configfile(_config_file))
-    #    _params["platform_file"] = _platform_files
-    #    _sensor_metadata = _load_platform(_params)
-
-    _p01_to_generic_name = {
-        "u": "LCEWAP01",
-        "u_QC": "LCEWAP01_QC",
-        "v": "LCNSAP01",
-        "v_QC": "LCNSAP01_QC",
-        "w": "LRZAAP01",
-        "w_QC": "LRZAAP01_QC",
-        "e": "LERRAP01",
-    }
-
-#    _odf = make_odf(_dataset, _sensor_metadata, _global_attrs, _p01_to_generic_name)
